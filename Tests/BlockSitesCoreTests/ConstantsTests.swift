@@ -1,7 +1,7 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
-/// Pins down the concrete values of `MonkModeConstants` so accidental
+/// Pins down the concrete values of `NullModeConstants` so accidental
 /// renames or drifts between the app, enforcer, and install scripts are
 /// caught at test time rather than in production.
 final class ConstantsTests: XCTestCase {
@@ -9,137 +9,159 @@ final class ConstantsTests: XCTestCase {
     // MARK: - Marker
 
     func testMarkerValue() {
-        XCTAssertEqual(MonkModeConstants.marker, "# MONKMODE")
+        XCTAssertEqual(NullModeConstants.marker, "# NULLMODE")
     }
 
     func testMarkerIsNonEmpty() {
-        XCTAssertFalse(MonkModeConstants.marker.isEmpty)
+        XCTAssertFalse(NullModeConstants.marker.isEmpty)
     }
 
     // MARK: - Daemon labels
 
     func testEnforcerDaemonLabel() {
-        XCTAssertEqual(MonkModeConstants.enforcerDaemonLabel, "com.monkmode.enforcer")
+        XCTAssertEqual(NullModeConstants.enforcerDaemonLabel, "com.nullmode.enforcer")
     }
 
     func testCleanupDaemonLabel() {
-        XCTAssertEqual(MonkModeConstants.cleanupDaemonLabel, "com.monkmode.cleanup")
+        XCTAssertEqual(NullModeConstants.cleanupDaemonLabel, "com.nullmode.cleanup")
     }
 
     func testDaemonLabelsAreDistinct() {
-        XCTAssertNotEqual(MonkModeConstants.enforcerDaemonLabel,
-                          MonkModeConstants.cleanupDaemonLabel)
+        XCTAssertNotEqual(NullModeConstants.enforcerDaemonLabel,
+                          NullModeConstants.cleanupDaemonLabel)
     }
 
     // MARK: - Install paths
 
     func testEnforcerInstallPath() {
-        XCTAssertEqual(MonkModeConstants.enforcerInstallPath,
-                       "/usr/local/bin/monkmode-enforcer")
+        XCTAssertEqual(NullModeConstants.enforcerInstallPath,
+                       "/usr/local/bin/nullmode-enforcer")
     }
 
     func testEnforcerDaemonPlistPath() {
-        XCTAssertEqual(MonkModeConstants.enforcerDaemonPlistPath,
-                       "/Library/LaunchDaemons/com.monkmode.enforcer.plist")
+        XCTAssertEqual(NullModeConstants.enforcerDaemonPlistPath,
+                       "/Library/LaunchDaemons/com.nullmode.enforcer.plist")
     }
 
     func testCleanupDaemonPlistPath() {
-        XCTAssertEqual(MonkModeConstants.cleanupDaemonPlistPath,
-                       "/Library/LaunchDaemons/com.monkmode.cleanup.plist")
+        XCTAssertEqual(NullModeConstants.cleanupDaemonPlistPath,
+                       "/Library/LaunchDaemons/com.nullmode.cleanup.plist")
     }
 
     func testPlistPathContainsCorrespondingLabel() {
-        XCTAssertTrue(MonkModeConstants.enforcerDaemonPlistPath
-            .contains(MonkModeConstants.enforcerDaemonLabel))
-        XCTAssertTrue(MonkModeConstants.cleanupDaemonPlistPath
-            .contains(MonkModeConstants.cleanupDaemonLabel))
+        XCTAssertTrue(NullModeConstants.enforcerDaemonPlistPath
+            .contains(NullModeConstants.enforcerDaemonLabel))
+        XCTAssertTrue(NullModeConstants.cleanupDaemonPlistPath
+            .contains(NullModeConstants.cleanupDaemonLabel))
     }
 
     // MARK: - PF anchor
 
     func testPfAnchorName() {
-        XCTAssertEqual(MonkModeConstants.pfAnchorName, "com.monkmode")
+        XCTAssertEqual(NullModeConstants.pfAnchorName, "com.nullmode")
     }
 
     func testPfAnchorPathEndsWithAnchorName() {
-        XCTAssertTrue(MonkModeConstants.pfAnchorPath.hasSuffix("com.monkmode"),
-                      "pfAnchorPath should end with the anchor name, got \(MonkModeConstants.pfAnchorPath)")
+        XCTAssertTrue(NullModeConstants.pfAnchorPath.hasSuffix("com.nullmode"),
+                      "pfAnchorPath should end with the anchor name, got \(NullModeConstants.pfAnchorPath)")
     }
 
     func testPfAnchorPath() {
-        XCTAssertEqual(MonkModeConstants.pfAnchorPath, "/etc/pf.anchors/com.monkmode")
+        XCTAssertEqual(NullModeConstants.pfAnchorPath, "/etc/pf.anchors/com.nullmode")
     }
 
     // MARK: - System paths
 
     func testHostsPath() {
-        XCTAssertEqual(MonkModeConstants.hostsPath, "/etc/hosts")
+        XCTAssertEqual(NullModeConstants.hostsPath, "/etc/hosts")
     }
 
     func testPfConfPath() {
-        XCTAssertEqual(MonkModeConstants.pfConfPath, "/etc/pf.conf")
+        XCTAssertEqual(NullModeConstants.pfConfPath, "/etc/pf.conf")
     }
 
     func testSupportDir() {
-        XCTAssertEqual(MonkModeConstants.supportDir,
-                       "/Library/Application Support/MonkMode")
+        XCTAssertEqual(NullModeConstants.supportDir,
+                       "/Library/Application Support/NullMode")
     }
 
     // MARK: - Derived paths rooted in supportDir
 
     func testConfigFilePathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.configFilePath.hasPrefix(MonkModeConstants.supportDir))
-        XCTAssertTrue(MonkModeConstants.configFilePath.hasSuffix("config.json"))
+        XCTAssertTrue(NullModeConstants.configFilePath.hasPrefix(NullModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.configFilePath.hasSuffix("config.json"))
     }
 
     func testIpCachePathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.ipCachePath.hasPrefix(MonkModeConstants.supportDir))
-        XCTAssertTrue(MonkModeConstants.ipCachePath.hasSuffix("ip_cache.json"))
+        XCTAssertTrue(NullModeConstants.ipCachePath.hasPrefix(NullModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.ipCachePath.hasSuffix("ip_cache.json"))
     }
 
     func testHostsBackupPathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.hostsBackupPath.hasPrefix(MonkModeConstants.supportDir))
-        XCTAssertTrue(MonkModeConstants.hostsBackupPath.hasSuffix("hosts.backup"))
+        XCTAssertTrue(NullModeConstants.hostsBackupPath.hasPrefix(NullModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.hostsBackupPath.hasSuffix("hosts.backup"))
     }
 
     func testStateFilePathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.stateFilePath.hasPrefix(MonkModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.stateFilePath.hasPrefix(NullModeConstants.supportDir))
     }
 
     func testEnforcerLogPathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.enforcerLogPath.hasPrefix(MonkModeConstants.supportDir))
-        XCTAssertTrue(MonkModeConstants.enforcerLogPath.hasSuffix(".log"))
+        XCTAssertTrue(NullModeConstants.enforcerLogPath.hasPrefix(NullModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.enforcerLogPath.hasSuffix(".log"))
     }
 
     func testInstallLogPathUsesSupportDir() {
-        XCTAssertTrue(MonkModeConstants.installLogPath.hasPrefix(MonkModeConstants.supportDir))
-        XCTAssertTrue(MonkModeConstants.installLogPath.hasSuffix(".log"))
+        XCTAssertTrue(NullModeConstants.installLogPath.hasPrefix(NullModeConstants.supportDir))
+        XCTAssertTrue(NullModeConstants.installLogPath.hasSuffix(".log"))
     }
 
     // MARK: - All strings non-empty
 
     func testAllConstantsAreNonEmpty() {
         let all: [String] = [
-            MonkModeConstants.marker,
-            MonkModeConstants.enforcerDaemonLabel,
-            MonkModeConstants.cleanupDaemonLabel,
-            MonkModeConstants.pfAnchorName,
-            MonkModeConstants.supportDir,
-            MonkModeConstants.hostsPath,
-            MonkModeConstants.pfConfPath,
-            MonkModeConstants.pfAnchorPath,
-            MonkModeConstants.enforcerInstallPath,
-            MonkModeConstants.enforcerDaemonPlistPath,
-            MonkModeConstants.cleanupDaemonPlistPath,
-            MonkModeConstants.configFilePath,
-            MonkModeConstants.ipCachePath,
-            MonkModeConstants.hostsBackupPath,
-            MonkModeConstants.stateFilePath,
-            MonkModeConstants.enforcerLogPath,
-            MonkModeConstants.installLogPath
+            NullModeConstants.marker,
+            NullModeConstants.enforcerDaemonLabel,
+            NullModeConstants.cleanupDaemonLabel,
+            NullModeConstants.pfAnchorName,
+            NullModeConstants.supportDir,
+            NullModeConstants.hostsPath,
+            NullModeConstants.pfConfPath,
+            NullModeConstants.pfAnchorPath,
+            NullModeConstants.enforcerInstallPath,
+            NullModeConstants.enforcerDaemonPlistPath,
+            NullModeConstants.cleanupDaemonPlistPath,
+            NullModeConstants.configFilePath,
+            NullModeConstants.ipCachePath,
+            NullModeConstants.hostsBackupPath,
+            NullModeConstants.stateFilePath,
+            NullModeConstants.enforcerLogPath,
+            NullModeConstants.installLogPath
         ]
         for value in all {
             XCTAssertFalse(value.isEmpty, "constant should be non-empty")
         }
+    }
+
+    // MARK: - Legacy (MonkMode) identifiers
+
+    /// These must stay pinned to the pre-rebrand values: they are what
+    /// existing installs left on disk, and every cleanup path relies on them.
+    func testLegacyIdentifiers() {
+        XCTAssertEqual(NullModeConstants.legacyMarker, "# MONKMODE")
+        XCTAssertEqual(NullModeConstants.legacyPfAnchorName, "com.monkmode")
+        XCTAssertEqual(NullModeConstants.legacyPfAnchorPath, "/etc/pf.anchors/com.monkmode")
+        XCTAssertEqual(NullModeConstants.legacySupportDir, "/Library/Application Support/MonkMode")
+        XCTAssertEqual(NullModeConstants.legacyConfigFilePath, "/Library/Application Support/MonkMode/config.json")
+        XCTAssertEqual(NullModeConstants.legacyEnforcerInstallPath, "/usr/local/bin/monkmode-enforcer")
+        XCTAssertEqual(NullModeConstants.legacyEnforcerDaemonPlistPath, "/Library/LaunchDaemons/com.monkmode.enforcer.plist")
+        XCTAssertEqual(NullModeConstants.legacyCleanupDaemonPlistPath, "/Library/LaunchDaemons/com.monkmode.cleanup.plist")
+    }
+
+    func testLegacyIdentifiersDifferFromCurrent() {
+        XCTAssertNotEqual(NullModeConstants.legacyMarker, NullModeConstants.marker)
+        XCTAssertNotEqual(NullModeConstants.legacyPfAnchorName, NullModeConstants.pfAnchorName)
+        XCTAssertNotEqual(NullModeConstants.legacySupportDir, NullModeConstants.supportDir)
+        XCTAssertNotEqual(NullModeConstants.legacyEnforcerDaemonPlistPath, NullModeConstants.enforcerDaemonPlistPath)
     }
 }

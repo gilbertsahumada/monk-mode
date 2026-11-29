@@ -1,8 +1,8 @@
 import Foundation
 
-/// Builds LaunchDaemon plist XML documents used by the MonkMode app.
+/// Builds LaunchDaemon plist XML documents used by the NullMode app.
 ///
-/// The outputs are pure strings derived from `MonkModeConstants` and (for the
+/// The outputs are pure strings derived from `NullModeConstants` and (for the
 /// cleanup daemon) a supplied end-time. Keeping the generation here — rather than
 /// inside `BlockViewModel` — means it is reachable from the test target, and the
 /// shape of the plists is pinned down by unit tests.
@@ -17,19 +17,19 @@ public enum DaemonPlistBuilder {
         <plist version="1.0">
         <dict>
             <key>Label</key>
-            <string>\(MonkModeConstants.enforcerDaemonLabel)</string>
+            <string>\(NullModeConstants.enforcerDaemonLabel)</string>
             <key>ProgramArguments</key>
             <array>
-                <string>\(MonkModeConstants.enforcerInstallPath)</string>
+                <string>\(NullModeConstants.enforcerInstallPath)</string>
             </array>
             <key>StartInterval</key>
             <integer>60</integer>
             <key>RunAtLoad</key>
             <true/>
             <key>StandardOutPath</key>
-            <string>\(MonkModeConstants.enforcerLogPath)</string>
+            <string>\(NullModeConstants.enforcerLogPath)</string>
             <key>StandardErrorPath</key>
-            <string>\(MonkModeConstants.enforcerLogPath)</string>
+            <string>\(NullModeConstants.enforcerLogPath)</string>
         </dict>
         </plist>
         """
@@ -52,10 +52,10 @@ public enum DaemonPlistBuilder {
         <plist version="1.0">
         <dict>
             <key>Label</key>
-            <string>\(MonkModeConstants.cleanupDaemonLabel)</string>
+            <string>\(NullModeConstants.cleanupDaemonLabel)</string>
             <key>ProgramArguments</key>
             <array>
-                <string>\(MonkModeConstants.enforcerInstallPath)</string>
+                <string>\(NullModeConstants.enforcerInstallPath)</string>
             </array>
             <key>StartCalendarInterval</key>
             <dict>
@@ -71,9 +71,9 @@ public enum DaemonPlistBuilder {
             <key>RunAtLoad</key>
             <false/>
             <key>StandardOutPath</key>
-            <string>\(MonkModeConstants.enforcerLogPath)</string>
+            <string>\(NullModeConstants.enforcerLogPath)</string>
             <key>StandardErrorPath</key>
-            <string>\(MonkModeConstants.enforcerLogPath)</string>
+            <string>\(NullModeConstants.enforcerLogPath)</string>
         </dict>
         </plist>
         """

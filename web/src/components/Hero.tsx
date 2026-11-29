@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
+import logo from '../assets/logo.svg'
 
 const OWNER = 'gilbertsahumada'
 const REPO = 'monk-mode'
 const API_URL = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`
 const FALLBACK_VERSION = 'v1.0.0'
 const FALLBACK_DMG = `https://github.com/${OWNER}/${REPO}/releases/latest`
-
-const BANNER = ` ███   ███  ██████  ███    ██ ██   ██ ███   ███  ██████  ██████  ███████
- ████ ████ ██    ██ ████   ██ ██  ██  ████ ████ ██    ██ ██   ██ ██
- ██ ███ ██ ██    ██ ██ ██  ██ █████   ██ ███ ██ ██    ██ ██   ██ █████
- ██  █  ██ ██    ██ ██  ██ ██ ██  ██  ██  █  ██ ██    ██ ██   ██ ██
- ██     ██  ██████  ██   ████ ██   ██ ██     ██  ██████  ██████  ███████`
 
 type ReleaseState = {
   version: string
@@ -51,30 +46,23 @@ export function Hero() {
   }, [])
 
   return (
-    <section className="border border-phosphor-muted bg-surface/60 px-6 py-8 sm:px-10 sm:py-10">
-      <div className="flex items-center gap-1 text-xs text-phosphor-dim">
-        <span>user@mac:~$</span>
-        <span className="text-phosphor">monkmode --install</span>
-        <span className="inline-block h-3 w-2 animate-blink bg-phosphor" />
+    <section className="rounded-2xl border bg-surface px-6 py-10 sm:px-10 sm:py-12">
+      <div className="flex items-center gap-4">
+        <img src={logo} alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
+        <h1
+          aria-label="Null Mode"
+          className="text-chrome text-3xl font-extrabold tracking-[0.28em] sm:text-4xl"
+        >
+          NULL MODE
+        </h1>
       </div>
 
-      <pre
-        aria-label="MONKMODE"
-        className="mt-6 overflow-x-auto text-[6px] leading-[7px] sm:text-[9px] sm:leading-[10px]"
-        style={{
-          background:
-            'linear-gradient(180deg, hsl(120 40% 82%) 0%, hsl(130 55% 70%) 40%, hsl(150 45% 58%) 80%, hsl(160 40% 42%) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-        }}
-      >
-        {BANNER}
-      </pre>
-
-      <p className="mt-6 max-w-xl text-sm leading-relaxed text-foreground">
-        <span className="text-phosphor-muted">// </span>
-        strict macOS website blocker for deep work. once the timer starts there
-        is no abort — until it expires.
+      <p className="mt-8 max-w-xl text-lg leading-relaxed text-foreground">
+        A strict website blocker for macOS.
+      </p>
+      <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">
+        Pick the sites, set a timer, lock it in. Once a lockdown starts there is no pause and no
+        override — until the timer runs out.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -82,22 +70,20 @@ export function Hero() {
           href={release.downloadUrl}
           target="_blank"
           rel="noreferrer"
-          className="group inline-flex items-center gap-2 bg-phosphor px-5 py-3 text-sm font-bold text-background transition-colors hover:bg-phosphor-dim"
+          className="inline-flex items-center gap-2 rounded-[10px] border border-white/35 bg-chrome px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-90"
         >
-          <span>{'>>'}</span>
-          <span>DOWNLOAD.dmg</span>
-          <span>{'<<'}</span>
+          Download for macOS
         </a>
-        <div className="inline-flex items-center gap-2 border border-phosphor-muted px-3 py-3 text-xs text-phosphor-dim">
-          <span className="inline-block h-2 w-2 bg-phosphor" />
-          {release.loading ? 'checking release...' : `latest: ${release.version}`}
+        <div className="inline-flex items-center gap-2 rounded-[10px] border px-3 py-3 text-xs text-muted">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-steel" />
+          {release.loading ? 'Checking latest release…' : `Latest: ${release.version}`}
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-[11px] text-phosphor-muted">
-        <span>// macOS 13+</span>
-        <span>// native SwiftUI</span>
-        <span>// zero telemetry</span>
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-steel">
+        <span>macOS 13+</span>
+        <span>Native SwiftUI</span>
+        <span>Zero telemetry</span>
       </div>
     </section>
   )

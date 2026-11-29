@@ -2,37 +2,37 @@
 import PackageDescription
 
 let package = Package(
-    name: "MonkMode",
+    name: "NullMode",
     platforms: [
         .macOS(.v13)
     ],
     targets: [
         .target(
-            name: "MonkModeCore",
+            name: "NullModeCore",
             path: "Sources/BlockSitesCore"
         ),
         .executableTarget(
-            name: "MonkMode",
+            name: "NullMode",
             dependencies: [
-                "MonkModeCore"
+                "NullModeCore"
             ],
             path: "Sources/BlockSitesApp"
         ),
         .executableTarget(
-            name: "MonkModeEnforcer",
+            name: "NullModeEnforcer",
             dependencies: [
-                "MonkModeCore"
+                "NullModeCore"
             ],
             path: "Sources/BlockSitesEnforcer"
         ),
         .testTarget(
-            name: "MonkModeCoreTests",
-            dependencies: ["MonkModeCore"],
+            name: "NullModeCoreTests",
+            dependencies: ["NullModeCore"],
             path: "Tests/BlockSitesCoreTests"
         ),
         .testTarget(
-            name: "MonkModeE2ETests",
-            dependencies: ["MonkModeCore"],
+            name: "NullModeE2ETests",
+            dependencies: ["NullModeCore"],
             path: "Tests/BlockSitesE2ETests"
         )
     ]

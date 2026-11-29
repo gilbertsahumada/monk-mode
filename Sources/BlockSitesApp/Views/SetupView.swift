@@ -1,24 +1,14 @@
 import SwiftUI
-import MonkModeCore
+import NullModeCore
 
 struct SetupView: View {
     @EnvironmentObject var viewModel: BlockViewModel
 
-    private let banner = """
- ███   ███  ██████  ███    ██ ██   ██ ███   ███  ██████  ██████  ███████
- ████ ████ ██    ██ ████   ██ ██  ██  ████ ████ ██    ██ ██   ██ ██
- ██ ███ ██ ██    ██ ██ ██  ██ █████   ██ ███ ██ ██    ██ ██   ██ █████
- ██  █  ██ ██    ██ ██  ██ ██ ██  ██  ██  █  ██ ██    ██ ██   ██ ██
- ██     ██  ██████  ██   ████ ██   ██ ██     ██  ██████  ██████  ███████
-"""
-
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    bannerBlock
-                    promptLine
-                    Divider().background(Theme.phosphorMuted)
+                VStack(alignment: .leading, spacing: 24) {
+                    header
 
                     if viewModel.isWaitingForDaemonCleanup {
                         waitingBanner
@@ -26,78 +16,83 @@ struct SetupView: View {
                         recoveryBanner
                     }
 
-                    section("TARGETS") {
+                    section("Targets") {
                         LazyVGrid(columns: [
-                            GridItem(.flexible(), spacing: 6),
-                            GridItem(.flexible(), spacing: 6)
-                        ], spacing: 6) {
+                            GridItem(.flexible(), spacing: 8),
+                            GridItem(.flexible(), spacing: 8)
+                        ], spacing: 8) {
                             ForEach(PopularSite.allSites) { site in
                                 siteToggle(site)
                             }
                         }
                     }
 
-                    section("CUSTOM DOMAINS") {
+                    section("Custom domains") {
                         customDomainsBlock
                     }
 
-                    section("DURATION") {
-                        HStack(spacing: 20) {
-                            durationField(label: "HRS", value: $viewModel.hours, range: 0...24)
-                            durationField(label: "MIN", value: $viewModel.minutes, range: 0...59)
+                    section("Duration") {
+                        HStack(spacing: 16) {
+                            durationField(label: "Hours", value: $viewModel.hours, range: 0...24)
+                            durationField(label: "Minutes", value: $viewModel.minutes, range: 0...59)
                             Spacer()
                         }
                     }
 
                     if let error = viewModel.errorMessage {
-                        Text("!! ERROR: \(error.uppercased())")
-                            .font(Theme.monoSM)
+                        Text(error)
+                            .font(Theme.body)
                             .foregroundColor(Theme.danger)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    executeButton
-
-                    Text("// WARNING: LOCKDOWN CANNOT BE ABORTED ONCE INITIATED")
-                        .font(Theme.monoXS)
-                        .foregroundColor(Theme.amber.opacity(0.7))
+                    VStack(spacing: 10) {
+                        executeButton
+                        Text("Once started, a lockdown cannot be cancelled until the timer ends.")
+                            .font(Theme.caption)
+                            .foregroundColor(Theme.textMuted)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                    }
 
                     uninstallRow
                 }
-                .padding(24)
+                .padding(28)
             }
 
             statusBar
         }
-        .alert("[ CONFIRM LOCKDOWN ]", isPresented: $viewModel.showConfirmation) {
-            Button("ABORT", role: .cancel) {}
-            Button("EXECUTE", role: .destructive) {
+        .alert("Start lockdown?", isPresented: $viewModel.showConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Execute Lockdown", role: .destructive) {
                 viewModel.startBlocking()
             }
         } message: {
             let sites = viewModel.allSitesToBlock
             let duration = TimeFormatter.formatDurationShort(viewModel.totalDurationSeconds)
-            Text("LOCKDOWN \(sites.count) TARGET(S) FOR \(duration.uppercased()).\n\nIRREVERSIBLE UNTIL TIMER EXPIRES.")
+            Text("Block \(sites.count) target(s) for \(duration).\n\nThis cannot be undone until the timer expires.")
         }
     }
 
-    private var bannerBlock: some View {
-        Text(banner)
-            .font(Theme.mono(9, weight: .bold))
-            .foregroundStyle(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.85, green: 1.0, blue: 0.9),
-                        Color(red: 0.45, green: 1.0, blue: 0.55),
-                        Color(red: 0.2, green: 0.9, blue: 0.7),
-                        Color(red: 0.15, green: 0.6, blue: 0.5)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .lineSpacing(-2)
-            .fixedSize(horizontal: true, vertical: true)
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            NullLogo(size: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Wordmark(size: 17)
+                Text("Distraction blocker for macOS")
+                    .font(Theme.caption)
+                    .foregroundColor(Theme.textMuted)
+            }
+            Spacer()
+            Text("v1.0.0")
+                .font(Theme.caption)
+                .foregroundColor(Theme.steel)
+        }
     }
+
+    // MARK: - Banners
 
     @State private var showUninstallConfirm = false
 
@@ -105,81 +100,91 @@ struct SetupView: View {
         HStack {
             Spacer()
             Button(action: { showUninstallConfirm = true }) {
-                Text("uninstall monkmode")
-                    .font(Theme.monoXS)
-                    .foregroundColor(Theme.phosphorMuted)
+                Text("Uninstall Null Mode")
+                    .font(Theme.caption)
+                    .foregroundColor(Theme.steel)
                     .underline()
             }
             .buttonStyle(.plain)
             .disabled(viewModel.isProcessing || viewModel.isBlocking)
         }
-        .alert("[ CONFIRM UNINSTALL ]", isPresented: $showUninstallConfirm) {
-            Button("CANCEL", role: .cancel) {}
-            Button("UNINSTALL", role: .destructive) { viewModel.runUninstall() }
+        .alert("Uninstall Null Mode?", isPresented: $showUninstallConfirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Uninstall", role: .destructive) { viewModel.runUninstall() }
         } message: {
-            Text("Removes the enforcer daemon, hosts entries, pf anchor, and /Library/Application Support/MonkMode. Drag the app to the Trash afterwards to finish.")
+            Text("Removes the enforcer daemon, hosts entries, pf anchor, and /Library/Application Support/NullMode. Drag the app to the Trash afterwards to finish.")
         }
     }
 
     private var waitingBanner: some View {
-        HStack(spacing: 8) {
-            Text("..")
-                .font(Theme.monoSM.weight(.bold))
-                .foregroundColor(Theme.phosphorDim)
-            Text("waiting for daemon cleanup")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorDim)
+        HStack(spacing: 10) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Waiting for the daemon to finish cleanup…")
+                .font(Theme.body)
+                .foregroundColor(Theme.textMuted)
             Spacer()
-            Text("polling...")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorMuted)
         }
-        .padding(10)
-        .background(Theme.surface)
-        .overlay(Rectangle().stroke(Theme.phosphorMuted, lineWidth: 1))
+        .padding(12)
+        .card()
+    }
+
+    private var recoveryBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(Theme.danger).frame(width: 7, height: 7)
+                Text("Stale lockdown detected")
+                    .font(Theme.bodyStrong)
+                    .foregroundColor(Theme.danger)
+                Spacer()
+            }
+            Text("/etc/hosts still contains block entries from a previous lockdown that was not cleaned up. Sites may still be unreachable. Run cleanup to restore normal access.")
+                .font(Theme.body)
+                .foregroundColor(Theme.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Run cleanup") { viewModel.runRecoveryCleanup() }
+                .buttonStyle(OutlineButtonStyle(tint: Theme.danger))
+                .disabled(viewModel.isProcessing)
+        }
+        .padding(14)
+        .card(stroke: Theme.danger.opacity(0.6))
+    }
+
+    // MARK: - Custom domains
+
+    private var trimmedPending: String {
+        viewModel.pendingDomainInput.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var customDomainsBlock: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("$")
-                    .font(Theme.monoMD)
-                    .foregroundColor(Theme.phosphorDim)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 TextField(
                     "",
                     text: $viewModel.pendingDomainInput,
-                    prompt: Text("type domain + enter (e.g. reddit.com)")
-                        .foregroundColor(Theme.phosphorMuted)
+                    prompt: Text("reddit.com")
+                        .foregroundColor(Theme.steel)
                 )
                 .textFieldStyle(.plain)
-                .font(Theme.monoMD)
-                .foregroundColor(Theme.phosphor)
-                .tint(Theme.phosphor)
+                .font(Theme.domain)
+                .foregroundColor(Theme.foreground)
+                .tint(Theme.silver)
                 .onSubmit {
                     viewModel.commitPendingDomain()
                 }
-                Button(action: { viewModel.commitPendingDomain() }) {
-                    Text("ADD")
-                        .font(Theme.monoSM.weight(.bold))
-                        .foregroundColor(Theme.background)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(
-                            viewModel.pendingDomainInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                ? Theme.phosphorMuted : Theme.phosphor
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(viewModel.pendingDomainInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Add") { viewModel.commitPendingDomain() }
+                    .buttonStyle(OutlineButtonStyle())
+                    .disabled(trimmedPending.isEmpty)
             }
-            .padding(10)
-            .background(Theme.surface)
-            .overlay(Rectangle().stroke(Theme.phosphorMuted, lineWidth: 1))
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .padding(.vertical, 6)
+            .card()
 
             if let err = viewModel.pendingDomainError {
-                Text("!! \(err)")
-                    .font(Theme.monoSM)
-                    .foregroundColor(Theme.amber)
+                Text(err)
+                    .font(Theme.caption)
+                    .foregroundColor(Theme.danger)
             }
 
             if !viewModel.customDomains.isEmpty {
@@ -191,132 +196,76 @@ struct SetupView: View {
                     }
                 }
             } else {
-                Text("// no custom domains added")
-                    .font(Theme.monoXS)
-                    .foregroundColor(Theme.phosphorMuted)
+                Text("No custom domains yet. Type one and press Return.")
+                    .font(Theme.caption)
+                    .foregroundColor(Theme.steel)
             }
         }
     }
 
-    private var recoveryBanner: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("!!")
-                    .font(Theme.monoSM.weight(.bold))
-                    .foregroundColor(Theme.amber)
-                Text("STALE LOCKDOWN DETECTED")
-                    .font(Theme.monoSM.weight(.bold))
-                    .foregroundColor(Theme.amber)
-                Spacer()
-            }
-            Text("/etc/hosts still contains block entries from a previous lockdown that was not cleaned up. Sites may still be unreachable. Run cleanup to restore normal access.")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.foreground)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action: { viewModel.runRecoveryCleanup() }) {
-                HStack(spacing: 6) {
-                    Text(">>")
-                    Text("RUN_CLEANUP.sh")
-                    Text("<<")
-                }
-                .font(Theme.monoSM.weight(.bold))
-                .foregroundColor(Theme.background)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(Theme.amber)
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.isProcessing)
-        }
-        .padding(12)
-        .background(Theme.surface)
-        .overlay(Rectangle().stroke(Theme.amber, lineWidth: 1))
-    }
-
-    private var promptLine: some View {
-        HStack(spacing: 6) {
-            Text("user@local:~$")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorDim)
-            Text("monkmode --init")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphor)
-            Spacer()
-            Text("v1.0.0")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorMuted)
-        }
-    }
+    // MARK: - Building blocks
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: title)
             content()
         }
     }
 
     private func durationField(label: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack(spacing: 8) {
-            Text(label)
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorDim)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label.uppercased())
+                .font(Theme.caption)
+                .tracking(1)
+                .foregroundColor(Theme.textMuted)
             HStack(spacing: 0) {
-                stepperButton("◀") {
+                stepperButton("minus") {
                     if value.wrappedValue > range.lowerBound { value.wrappedValue -= 1 }
                 }
+                Rectangle().fill(Theme.border).frame(width: Theme.hairline)
                 Text(String(format: "%02d", value.wrappedValue))
-                    .font(Theme.mono(15, weight: .bold))
-                    .foregroundColor(Theme.phosphor)
-                    .frame(width: 44, height: 28)
-                    .background(Theme.surface)
-                stepperButton("▶") {
+                    .font(Theme.mono(16, weight: .semibold))
+                    .foregroundColor(Theme.foreground)
+                    .frame(width: 52, height: 34)
+                Rectangle().fill(Theme.border).frame(width: Theme.hairline)
+                stepperButton("plus") {
                     if value.wrappedValue < range.upperBound { value.wrappedValue += 1 }
                 }
             }
-            .overlay(Rectangle().stroke(Theme.phosphorMuted, lineWidth: 1))
+            .fixedSize()
+            .card()
         }
     }
 
     private func stepperButton(_ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol)
-                .font(Theme.monoSM.weight(.bold))
-                .foregroundColor(Theme.phosphor)
-                .frame(width: 26, height: 28)
-                .background(Theme.surface)
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(Theme.silver)
+                .frame(width: 32, height: 34)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private var executeButton: some View {
         Button(action: { viewModel.showConfirmation = true }) {
-            HStack(spacing: 8) {
-                if viewModel.isProcessing {
-                    Text("// PROCESSING...")
-                        .font(Theme.monoMD.weight(.bold))
-                } else {
-                    Text(">>")
-                        .font(Theme.monoMD.weight(.bold))
-                    Text("EXECUTE_LOCKDOWN.sh")
-                        .font(Theme.monoMD.weight(.bold))
-                    Text("<<")
-                        .font(Theme.monoMD.weight(.bold))
+            if viewModel.isProcessing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Processing…")
                 }
+            } else {
+                Text("Execute Lockdown")
             }
-            .foregroundColor(Theme.background)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(
-                (viewModel.canStartBlocking && !viewModel.isProcessing) ? Theme.phosphor : Theme.phosphorMuted
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ChromeButtonStyle())
         .disabled(!viewModel.canStartBlocking || viewModel.isProcessing)
     }
 
     private func siteToggle(_ site: PopularSite) -> some View {
         let isSelected = viewModel.selectedSites.contains(site.domain)
-        let accent = isSelected ? Theme.phosphor : Theme.phosphorDim
+        let accent = isSelected ? Theme.foreground : Theme.textMuted
         return Button(action: {
             if isSelected {
                 viewModel.selectedSites.remove(site.domain)
@@ -325,46 +274,40 @@ struct SetupView: View {
             }
         }) {
             HStack(spacing: 10) {
-                Text(isSelected ? "[■]" : "[ ]")
-                    .font(Theme.monoMD.weight(.bold))
-                    .foregroundColor(accent)
                 BrandIcon(brand: site.brandIcon, fallback: site.fallbackSymbol, size: 18)
                     .foregroundStyle(accent)
                 Text(site.name)
-                    .font(Theme.monoMD.weight(.semibold))
+                    .font(Theme.bodyStrong)
                     .foregroundColor(accent)
                 Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(isSelected ? Theme.silver : Theme.border)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(isSelected ? Theme.phosphor.opacity(0.1) : Theme.surface)
-            .overlay(Rectangle().stroke(isSelected ? Theme.phosphor : Theme.phosphorMuted, lineWidth: 1))
+            .padding(.vertical, 11)
+            .card(stroke: isSelected ? Theme.silver.opacity(0.7) : Theme.border)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var statusBar: some View {
-        HStack(spacing: 0) {
-            Text(" READY ")
-                .font(Theme.monoSM.weight(.bold))
-                .foregroundColor(Theme.background)
-                .padding(.horizontal, 4)
-                .background(Theme.phosphor)
-            Text(" TARGETS:\(viewModel.allSitesToBlock.count) ")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphor)
-                .background(Theme.surface)
-            Text(" DUR:\(viewModel.hours)h\(String(format: "%02d", viewModel.minutes))m ")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorDim)
+        HStack(spacing: 14) {
+            HStack(spacing: 6) {
+                Circle().fill(Theme.steel).frame(width: 6, height: 6)
+                Text("Ready")
+            }
+            Text("\(viewModel.allSitesToBlock.count) targets")
+            Text("\(viewModel.hours)h \(String(format: "%02d", viewModel.minutes))m")
             Spacer()
-            Text("tty0 ")
-                .font(Theme.monoSM)
-                .foregroundColor(Theme.phosphorMuted)
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 8)
+        .font(Theme.caption)
+        .foregroundColor(Theme.textMuted)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 16)
         .background(Theme.surface)
-        .overlay(Rectangle().frame(height: 1).foregroundColor(Theme.phosphorMuted), alignment: .top)
+        .overlay(Rectangle().frame(height: Theme.hairline).foregroundColor(Theme.border), alignment: .top)
     }
 }

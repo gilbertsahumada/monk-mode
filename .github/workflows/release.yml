@@ -69,7 +69,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/MonkMode-${{ steps.vars.outputs.version }}.dmg
+            dist/NullMode-${{ steps.vars.outputs.version }}.dmg
             dist/SHA256SUMS
             dist/sbom.json
           fail_on_unmatched_files: true
@@ -77,17 +77,17 @@ jobs:
           body: |
             ## Installation
 
-            1. Download `MonkMode-${{ steps.vars.outputs.version }}.dmg`.
+            1. Download `NullMode-${{ steps.vars.outputs.version }}.dmg`.
             2. Verify integrity (optional but recommended):
                ```
                shasum -a 256 -c SHA256SUMS
                ```
-            3. Open the DMG and drag **MonkMode** to your Applications folder.
+            3. Open the DMG and drag **Null Mode** to your Applications folder.
             4. **First launch only** — this build is ad-hoc signed (Phase 3 will swap to Developer ID + Apple notarization). Run once:
                ```
-               xattr -cr /Applications/MonkMode.app
+               xattr -cr /Applications/NullMode.app
                ```
-            5. Open MonkMode from Applications.
+            5. Open Null Mode from Applications.
 
             ## Verification artifacts
 

@@ -29,7 +29,7 @@ a remote-update path we must ship a new DMG for every change.
 ## Data format
 
 ```
-MONKMODE DoH BLOCKLIST v1
+NULLMODE DoH BLOCKLIST v1
 generated-at: 2026-05-12T00:00:00Z
 valid-until:  2026-06-11T00:00:00Z
 
@@ -72,7 +72,7 @@ the enforcer's next write of `/etc/hosts` + pf rules.
 3. Verifies `valid-until` is in the future and the format version
    matches what the current enforcer understands.
 4. Writes the list to
-   `/Library/Application Support/MonkMode/doh_blocklist.json`
+   `/Library/Application Support/NullMode/doh_blocklist.json`
    (mode 0644, root-owned) and rebuilds pf rules on the next tick.
 5. On any failure, logs a single redacted line and keeps the cached
    list. After 14 days of consecutive failures, surfaces a warning
@@ -88,7 +88,7 @@ the enforcer's next write of `/etc/hosts` + pf rules.
 
 ## Opt out
 
-A `MONKMODE_DOH_BLOCKLIST_OFFLINE=1` env var on the enforcer plist
+A `NULLMODE_DOH_BLOCKLIST_OFFLINE=1` env var on the enforcer plist
 disables the fetch. Useful for:
 
 - users who prefer never to make any outbound call from the daemon

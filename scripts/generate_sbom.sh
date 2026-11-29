@@ -1,5 +1,5 @@
 #!/bin/bash
-# Emits a CycloneDX 1.5 SBOM listing every dependency MonkMode ships.
+# Emits a CycloneDX 1.5 SBOM listing every dependency NullMode ships.
 # Output: dist/sbom.json
 #
 # Coverage:
@@ -38,14 +38,14 @@ cat > "$OUT" <<EOF
   "metadata": {
     "timestamp": "$NOW",
     "tools": [{
-      "vendor": "monkmode",
+      "vendor": "nullmode",
       "name": "scripts/generate_sbom.sh",
       "version": "1.0.0"
     }],
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/monkmode@$APP_VERSION",
-      "name": "MonkMode",
+      "bom-ref": "pkg:generic/nullmode@$APP_VERSION",
+      "name": "NullMode",
       "version": "$APP_VERSION",
       "description": "macOS website blocker — strict, no-abort focus sessions",
       "licenses": [{ "license": { "id": "MIT" } }]
@@ -54,16 +54,16 @@ cat > "$OUT" <<EOF
   "components": [
     {
       "type": "file",
-      "bom-ref": "monkmode-binary",
-      "name": "MonkMode",
+      "bom-ref": "nullmode-binary",
+      "name": "NullMode",
       "version": "$APP_VERSION",
       "description": "SwiftUI macOS app binary (first-party)",
       "licenses": [{ "license": { "id": "MIT" } }]
     },
     {
       "type": "file",
-      "bom-ref": "monkmode-enforcer-binary",
-      "name": "MonkModeEnforcer",
+      "bom-ref": "nullmode-enforcer-binary",
+      "name": "NullModeEnforcer",
       "version": "$APP_VERSION",
       "description": "Privileged LaunchDaemon binary (first-party)",
       "licenses": [{ "license": { "id": "MIT" } }]
@@ -97,10 +97,10 @@ cat > "$OUT" <<EOF
   ],
   "dependencies": [
     {
-      "ref": "pkg:generic/monkmode@$APP_VERSION",
+      "ref": "pkg:generic/nullmode@$APP_VERSION",
       "dependsOn": [
-        "monkmode-binary",
-        "monkmode-enforcer-binary",
+        "nullmode-binary",
+        "nullmode-enforcer-binary",
         "uninstall-script",
         "pkg:generic/jetbrains-mono@2.304",
         "pkg:generic/simple-icons@latest"

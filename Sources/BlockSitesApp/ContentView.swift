@@ -2,19 +2,19 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var viewModel: BlockViewModel
-    @State private var booted = false
+    @State private var launched = false
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            if booted {
+            if launched {
                 mainUI
                     .transition(.opacity)
             } else {
-                BootSequenceView {
+                SplashView {
                     withAnimation(.easeOut(duration: 0.35)) {
-                        booted = true
+                        launched = true
                     }
                 }
                 .transition(.opacity)
@@ -24,18 +24,12 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
     }
 
+    @ViewBuilder
     private var mainUI: some View {
-        ZStack {
-            Group {
-                if viewModel.isBlocking {
-                    ActiveBlockView()
-                } else {
-                    SetupView()
-                }
-            }
-
-            Scanlines().ignoresSafeArea()
-            CRTFlicker().ignoresSafeArea()
+        if viewModel.isBlocking {
+            ActiveBlockView()
+        } else {
+            SetupView()
         }
     }
 }

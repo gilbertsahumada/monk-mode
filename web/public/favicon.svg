@@ -1,23 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="mGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#b4f4c2"/>
-      <stop offset="55%" stop-color="#73e68a"/>
-      <stop offset="100%" stop-color="#3e9e56"/>
+    <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="106" y1="106" x2="406" y2="406">
+      <stop offset="0" stop-color="#FBFCFE"/>
+      <stop offset="0.1667" stop-color="#AEB7C6"/>
+      <stop offset="0.3333" stop-color="#F1F4F9"/>
+      <stop offset="0.5" stop-color="#7D889B"/>
+      <stop offset="0.6667" stop-color="#E6EAF1"/>
+      <stop offset="0.8333" stop-color="#9AA4B5"/>
+      <stop offset="1" stop-color="#F8FAFC"/>
     </linearGradient>
   </defs>
-
-  <!-- Screen background -->
-  <rect x="0" y="0" width="512" height="512" rx="96" ry="96" fill="#0a140c"/>
-
-  <!-- Block-letter M -->
-  <g fill="url(#mGrad)">
-    <rect x="120" y="136" width="48" height="256"/>
-    <rect x="344" y="136" width="48" height="256"/>
-    <polygon points="168,136 220,136 256,230 256,290 168,180"/>
-    <polygon points="344,136 292,136 256,230 256,290 344,180"/>
+  <rect width="512" height="512" rx="112" fill="#08090B"/>
+  <g fill="none" stroke="url(#chrome)" stroke-width="34" stroke-linecap="round">
+    <circle cx="256" cy="256" r="150"/>
+    <line x1="131" y1="381" x2="381" y2="131"/>
   </g>
-
-  <!-- Cursor underscore -->
-  <rect x="216" y="420" width="80" height="28" fill="url(#mGrad)"/>
 </svg>

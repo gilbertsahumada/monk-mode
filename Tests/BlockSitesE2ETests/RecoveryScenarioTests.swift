@@ -1,8 +1,8 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 /// Simulates the "stale block" recovery path: a user's system has residual
-/// MONKMODE entries in /etc/hosts and a leftover com.monkmode anchor in
+/// NULLMODE entries in /etc/hosts and a leftover com.nullmode anchor in
 /// /etc/pf.conf, but config.json is gone (e.g. the enforcer daemon failed to
 /// clean up, or the user wiped Application Support but not /etc).
 ///
@@ -19,16 +19,16 @@ final class RecoveryScenarioTests: XCTestCase {
     127.0.0.1 localhost
     ::1 localhost
     255.255.255.255 broadcasthost
-    # MONKMODE START
-    127.0.0.1 x.com # MONKMODE
-    127.0.0.1 www.x.com # MONKMODE
-    127.0.0.1 twitter.com # MONKMODE
-    127.0.0.1 www.twitter.com # MONKMODE
-    127.0.0.1 instagram.com # MONKMODE
-    127.0.0.1 www.instagram.com # MONKMODE
-    127.0.0.1 dns.google # MONKMODE
-    127.0.0.1 cloudflare-dns.com # MONKMODE
-    # MONKMODE END
+    # NULLMODE START
+    127.0.0.1 x.com # NULLMODE
+    127.0.0.1 www.x.com # NULLMODE
+    127.0.0.1 twitter.com # NULLMODE
+    127.0.0.1 www.twitter.com # NULLMODE
+    127.0.0.1 instagram.com # NULLMODE
+    127.0.0.1 www.instagram.com # NULLMODE
+    127.0.0.1 dns.google # NULLMODE
+    127.0.0.1 cloudflare-dns.com # NULLMODE
+    # NULLMODE END
     """
 
     private let residualPfConf = """
@@ -39,9 +39,9 @@ final class RecoveryScenarioTests: XCTestCase {
     anchor "com.apple/*"
     load anchor "com.apple" from "/etc/pf.anchors/com.apple"
 
-    # MonkMode anchor
-    anchor "com.monkmode"
-    load anchor "com.monkmode" from "/etc/pf.anchors/com.monkmode"
+    # NullMode anchor
+    anchor "com.nullmode"
+    load anchor "com.nullmode" from "/etc/pf.anchors/com.nullmode"
     """
 
     // MARK: - Hosts recovery
@@ -49,8 +49,8 @@ final class RecoveryScenarioTests: XCTestCase {
     func testRecoveryStripsAllMarkerLinesFromHosts() {
         let cleaned = HostsGenerator.cleanHostsContent(residualHosts)
 
-        XCTAssertFalse(cleaned.contains("MONKMODE"),
-                       "Recovery must remove every MONKMODE marker line")
+        XCTAssertFalse(cleaned.contains("NULLMODE"),
+                       "Recovery must remove every NULLMODE marker line")
         XCTAssertFalse(cleaned.contains("127.0.0.1 x.com"))
         XCTAssertFalse(cleaned.contains("127.0.0.1 twitter.com"))
         XCTAssertFalse(cleaned.contains("127.0.0.1 instagram.com"))
@@ -73,10 +73,10 @@ final class RecoveryScenarioTests: XCTestCase {
         let (cleaned, didChange) = PfConfCleaner.cleanPfConfContent(residualPfConf)
 
         XCTAssertTrue(didChange, "Recovery path should detect changes are needed")
-        XCTAssertFalse(cleaned.contains("com.monkmode"),
-                       "Recovery must remove every com.monkmode reference")
-        XCTAssertFalse(cleaned.contains("MonkMode"),
-                       "Recovery must remove the MonkMode anchor comment")
+        XCTAssertFalse(cleaned.contains("com.nullmode"),
+                       "Recovery must remove every com.nullmode reference")
+        XCTAssertFalse(cleaned.contains("NullMode"),
+                       "Recovery must remove the NullMode anchor comment")
     }
 
     func testRecoveryPreservesApplePfAnchors() {
@@ -98,7 +98,7 @@ final class RecoveryScenarioTests: XCTestCase {
 
         // Hosts: no markers left, and no residual blocked IPs on 127.0.0.1
         // other than localhost.
-        XCTAssertFalse(cleanedHosts.contains(MonkModeConstants.marker))
+        XCTAssertFalse(cleanedHosts.contains(NullModeConstants.marker))
         let hostsLoopbackLines = cleanedHosts
             .components(separatedBy: .newlines)
             .filter { $0.hasPrefix("127.0.0.1") }
@@ -107,9 +107,9 @@ final class RecoveryScenarioTests: XCTestCase {
                           "Unexpected residual 127.0.0.1 entry after recovery: \(line)")
         }
 
-        // pf.conf: no monkmode strings at all.
-        XCTAssertFalse(cleanedPfConf.contains(MonkModeConstants.pfAnchorName))
-        XCTAssertFalse(cleanedPfConf.lowercased().contains("monkmode"))
+        // pf.conf: no nullmode strings at all.
+        XCTAssertFalse(cleanedPfConf.contains(NullModeConstants.pfAnchorName))
+        XCTAssertFalse(cleanedPfConf.lowercased().contains("nullmode"))
     }
 
     func testRecoveryIsIdempotent() {
@@ -131,8 +131,8 @@ final class RecoveryScenarioTests: XCTestCase {
     func testResidualHostsContainsMarker() {
         // Sanity: confirms the marker-containment check BlockViewModel.detectStaleBlock
         // uses would fire on residualHosts but not on cleaned output.
-        XCTAssertTrue(residualHosts.contains(MonkModeConstants.marker))
+        XCTAssertTrue(residualHosts.contains(NullModeConstants.marker))
         let cleaned = HostsGenerator.cleanHostsContent(residualHosts)
-        XCTAssertFalse(cleaned.contains(MonkModeConstants.marker))
+        XCTAssertFalse(cleaned.contains(NullModeConstants.marker))
     }
 }

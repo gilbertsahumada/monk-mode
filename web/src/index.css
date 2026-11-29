@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* JetBrains Mono — self-hosted under SIL OFL 1.1 (see fonts/jetbrains-mono/OFL.txt) */
+/* JetBrains Mono — self-hosted under SIL OFL 1.1 (see fonts/jetbrains-mono/OFL.txt).
+   Used only for code/commands and domain names. */
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
@@ -17,24 +18,31 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
 
+/* Null Mode — "chrome millionaire". Same tokens as the native apps. */
 :root {
-  --background: 120 10% 5%;
-  --surface: 120 8% 8%;
-  --foreground: 110 15% 90%;
-  --phosphor: 130 45% 68%;
-  --phosphor-dim: 130 25% 72%;
-  --phosphor-muted: 130 12% 50%;
-  --amber: 38 75% 62%;
-  --danger: 355 55% 62%;
-  --border: 130 12% 22%;
+  --background: #08090b;
+  --surface: #111315;
+  --border: #2b2e32;
+  --foreground: #f0f2f4;
+  --text-muted: #a0a5ab;
+  --silver: #bec5cc;
+  --steel: #77818c;
+  --danger: #f4514f;
+
+  /* Reserved for the key element only: primary CTA, logo/wordmark. */
+  --chrome: linear-gradient(
+    135deg,
+    #fbfcfe 0%,
+    #aeb7c6 16.67%,
+    #f1f4f9 33.33%,
+    #7d889b 50%,
+    #e6eaf1 66.67%,
+    #9aa4b5 83.33%,
+    #f8fafc 100%
+  );
+
+  color-scheme: dark;
 }
 
 * {
@@ -48,11 +56,20 @@ body,
 }
 
 body {
-  @apply bg-background text-foreground antialiased font-mono;
-  font-feature-settings: 'calt' 0;
+  @apply bg-background font-sans text-foreground antialiased;
 }
 
 ::selection {
-  background: hsl(var(--phosphor) / 0.35);
-  color: hsl(var(--background));
+  background: var(--silver);
+  color: var(--background);
+}
+
+@layer utilities {
+  .text-chrome {
+    background-image: var(--chrome);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
 }

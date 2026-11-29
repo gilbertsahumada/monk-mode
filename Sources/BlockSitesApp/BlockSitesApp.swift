@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 @main
-struct MonkModeApp: App {
+struct NullModeApp: App {
     @StateObject private var viewModel = BlockViewModel()
 
     init() {

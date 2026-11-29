@@ -45,40 +45,40 @@
             "request": "launch",
             "args": [],
             "cwd": "${workspaceFolder:self-control}",
-            "name": "Debug MonkModeEnforcer",
-            "target": "MonkModeEnforcer",
+            "name": "Debug NullModeEnforcer",
+            "target": "NullModeEnforcer",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug MonkModeEnforcer"
+            "preLaunchTask": "swift: Build Debug NullModeEnforcer"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
             "cwd": "${workspaceFolder:self-control}",
-            "name": "Release MonkModeEnforcer",
-            "target": "MonkModeEnforcer",
+            "name": "Release NullModeEnforcer",
+            "target": "NullModeEnforcer",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release MonkModeEnforcer"
+            "preLaunchTask": "swift: Build Release NullModeEnforcer"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
             "cwd": "${workspaceFolder:self-control}",
-            "name": "Debug MonkMode",
-            "target": "MonkMode",
+            "name": "Debug NullMode",
+            "target": "NullMode",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug MonkMode"
+            "preLaunchTask": "swift: Build Debug NullMode"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
             "cwd": "${workspaceFolder:self-control}",
-            "name": "Release MonkMode",
-            "target": "MonkMode",
+            "name": "Release NullMode",
+            "target": "NullMode",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release MonkMode"
+            "preLaunchTask": "swift: Build Release NullMode"
         }
     ]
 }

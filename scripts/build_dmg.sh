@@ -3,14 +3,14 @@ set -e
 
 APP_VERSION="${VERSION:-1.0.0}"
 
-echo "Building MonkMode v${APP_VERSION}..."
+echo "Building Null Mode v${APP_VERSION}..."
 
 # Build release
 echo "Building release binaries..."
 swift build -c release
 
 # Create .app bundle structure
-APP_NAME="MonkMode.app"
+APP_NAME="NullMode.app"
 CONTENTS_PATH="dist/$APP_NAME/Contents"
 MACOS_PATH="$CONTENTS_PATH/MacOS"
 RESOURCES_PATH="$CONTENTS_PATH/Resources"
@@ -21,8 +21,8 @@ mkdir -p "$MACOS_PATH"
 mkdir -p "$RESOURCES_PATH"
 
 # Copy executables
-cp ".build/release/MonkMode" "$MACOS_PATH/"
-cp ".build/release/MonkModeEnforcer" "$MACOS_PATH/"
+cp ".build/release/NullMode" "$MACOS_PATH/"
+cp ".build/release/NullModeEnforcer" "$MACOS_PATH/"
 
 # Copy app icon if it exists
 if [ -f "assets/AppIcon.icns" ]; then
@@ -52,15 +52,15 @@ cat > "$CONTENTS_PATH/Info.plist" << EOF
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>MonkMode</string>
+    <string>NullMode</string>
     <key>CFBundleIdentifier</key>
-    <string>com.monkmode.app</string>
+    <string>com.nullmode.mac</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>MonkMode</string>
+    <string>Null Mode</string>
     <key>CFBundleDisplayName</key>
-    <string>MonkMode</string>
+    <string>Null Mode</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -81,8 +81,8 @@ EOF
 
 # Ad-hoc code sign the executables and app bundle
 echo "Code signing (ad-hoc)..."
-codesign --force --sign - "$MACOS_PATH/MonkModeEnforcer"
-codesign --force --sign - "$MACOS_PATH/MonkMode"
+codesign --force --sign - "$MACOS_PATH/NullModeEnforcer"
+codesign --force --sign - "$MACOS_PATH/NullMode"
 codesign --force --sign - "dist/$APP_NAME"
 
 echo "Verifying code signature..."
@@ -96,10 +96,10 @@ STAGING_DIR=$(mktemp -d)
 cp -R "dist/$APP_NAME" "$STAGING_DIR/"
 cp "scripts/uninstall.sh" "$STAGING_DIR/uninstall.sh"
 chmod +x "$STAGING_DIR/uninstall.sh"
-hdiutil create -volname "MonkMode" -srcfolder "$STAGING_DIR" -ov -format UDZO "dist/MonkMode-${APP_VERSION}.dmg"
+hdiutil create -volname "Null Mode" -srcfolder "$STAGING_DIR" -ov -format UDZO "dist/NullMode-${APP_VERSION}.dmg"
 rm -rf "$STAGING_DIR"
 
-echo "DMG created at dist/MonkMode-${APP_VERSION}.dmg"
+echo "DMG created at dist/NullMode-${APP_VERSION}.dmg"
 
 # Emit SHA256SUMS so users can verify download integrity. The file lists
 # every artifact uploaded to a GitHub release; a single mismatched line
@@ -108,19 +108,19 @@ echo "Generating SHA256SUMS..."
 (
   cd dist
   shasum -a 256 \
-    "MonkMode-${APP_VERSION}.dmg" \
-    "MonkMode.app/Contents/MacOS/MonkMode" \
-    "MonkMode.app/Contents/MacOS/MonkModeEnforcer" \
+    "NullMode-${APP_VERSION}.dmg" \
+    "NullMode.app/Contents/MacOS/NullMode" \
+    "NullMode.app/Contents/MacOS/NullModeEnforcer" \
     > "SHA256SUMS"
 )
 echo "SHA256SUMS written to dist/SHA256SUMS"
 
 echo ""
 echo "Distribution ready:"
-echo "   - dist/MonkMode.app"
-echo "   - dist/MonkMode-${APP_VERSION}.dmg"
+echo "   - dist/NullMode.app"
+echo "   - dist/NullMode-${APP_VERSION}.dmg"
 echo "   - dist/SHA256SUMS"
 echo ""
 echo "NOTE: This app is ad-hoc signed. Users downloading from the internet"
 echo "will need to remove the quarantine attribute before opening:"
-echo "   xattr -cr /path/to/MonkMode.app"
+echo "   xattr -cr /path/to/NullMode.app"

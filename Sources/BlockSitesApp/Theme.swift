@@ -1,125 +1,219 @@
 import SwiftUI
 
+/// Null Mode design tokens — "chrome millionaire": graphite black with a
+/// single 7-stop silver gradient reserved for the key element on screen
+/// (primary button, logo/wordmark, countdown ring). Everything else stays
+/// in blacks with thin 1px borders.
+///
+/// These values are shared 1:1 with the iPhone app. Do not add colors here
+/// without updating both apps.
 enum Theme {
-    // Desaturated phosphor palette: accent stays bright, body text is off-white
-    // with a subtle green cast so long reading doesn't burn the eye.
-    static let background = Color(red: 0.025, green: 0.035, blue: 0.025)
-    static let surface = Color(red: 0.045, green: 0.06, blue: 0.045)
+    // MARK: - Tokens
 
-    /// Body text — readable off-white with a faint green hint.
-    static let foreground = Color(red: 0.88, green: 0.94, blue: 0.88)
+    static let background = Color(hex: 0x08090B)
+    static let surface = Color(hex: 0x111315)
+    static let border = Color(hex: 0x2B2E32)
+    static let foreground = Color(hex: 0xF0F2F4)
+    static let textMuted = Color(hex: 0xA0A5AB)
+    static let silver = Color(hex: 0xBEC5CC)
+    static let steel = Color(hex: 0x77818C)
+    static let danger = Color(hex: 0xF4514F)
 
-    /// Accent color for headers, buttons, timer, banner. Desaturated to
-    /// avoid the neon glare of saturated green on a dark background.
-    static let phosphor = Color(red: 0.6, green: 0.9, blue: 0.68)
-    /// Secondary accent; used for section headers and decorative chrome.
-    static let phosphorDim = Color(red: 0.65, green: 0.85, blue: 0.72)
-    /// Muted comments / hints / tertiary labels.
-    static let phosphorMuted = Color(red: 0.5, green: 0.65, blue: 0.55)
-    /// Kept for API compatibility but effectively off; glows removed.
-    static let phosphorGlow = Color.clear
+    // MARK: - Chrome
 
-    static let amber = Color(red: 1.0, green: 0.78, blue: 0.3)
-    static let danger = Color(red: 1.0, green: 0.35, blue: 0.4)
-    static let dangerDim = Color(red: 1.0, green: 0.35, blue: 0.4).opacity(0.7)
+    static let chromeStops: [Color] = [
+        Color(hex: 0xFBFCFE),
+        Color(hex: 0xAEB7C6),
+        Color(hex: 0xF1F4F9),
+        Color(hex: 0x7D889B),
+        Color(hex: 0xE6EAF1),
+        Color(hex: 0x9AA4B5),
+        Color(hex: 0xF8FAFC),
+    ]
 
-    /// Uses SF Mono on macOS via the system monospaced design — wider and
-    /// more open than Menlo, so body copy is easier to read at small sizes.
+    /// The chrome gradient. Use ONLY on the key element of a screen.
+    static let chrome = LinearGradient(
+        colors: chromeStops,
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    // MARK: - Shape
+
+    static let radius: CGFloat = 10
+    static let hairline: CGFloat = 1
+
+    // MARK: - Type
+
+    /// Primary UI face — SF Pro.
+    static func sans(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        Font.system(size: size, weight: weight, design: .default)
+    }
+
+    /// Monospaced face — reserved for the countdown and domain names.
     static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         Font.system(size: size, weight: weight, design: .monospaced)
     }
 
-    static let monoXS = mono(11)
-    static let monoSM = mono(12)
-    static let monoMD = mono(14)
-    static let monoLG = mono(17, weight: .bold)
+    static let caption = sans(11, weight: .medium)
+    static let body = sans(13)
+    static let bodyStrong = sans(13, weight: .semibold)
+    static let domain = mono(12, weight: .medium)
 }
 
-struct Scanlines: View {
-    var body: some View {
-        GeometryReader { _ in
-            Canvas { ctx, size in
-                // Widen line pitch from 3px → 5px and lower opacity from 0.35 → 0.18
-                // so content behind the overlay stays readable.
-                let lineHeight: CGFloat = 5
-                var y: CGFloat = 0
-                while y < size.height {
-                    let rect = CGRect(x: 0, y: y, width: size.width, height: 1)
-                    ctx.fill(Path(rect), with: .color(Color.black.opacity(0.18)))
-                    y += lineHeight
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .blendMode(.multiply)
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: 1
+        )
     }
 }
 
-struct CRTFlicker: View {
-    @State private var opacity: Double = 0.01
-    var body: some View {
-        Color.black
-            .opacity(opacity)
-            .allowsHitTesting(false)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true)) {
-                    opacity = 0.03
-                }
-            }
+// MARK: - Shared components
+
+/// Surface card with a 1px border.
+struct CardBackground: ViewModifier {
+    var stroke: Color = Theme.border
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+                    .stroke(stroke, lineWidth: Theme.hairline)
+            )
     }
 }
 
-struct BlinkingCursor: View {
-    @State private var visible = true
-    var size: CGFloat = 13
-    var body: some View {
-        Text("█")
-            .font(Theme.mono(size, weight: .bold))
-            .foregroundColor(Theme.phosphor)
-            .opacity(visible ? 1 : 0)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.55).repeatForever()) {
-                    visible.toggle()
-                }
-            }
+extension View {
+    func card(stroke: Color = Theme.border) -> some View {
+        modifier(CardBackground(stroke: stroke))
     }
 }
 
-struct ASCIIBoxTop: View {
-    let title: String
-    let width: Int
-    var body: some View {
-        let label = " \(title) "
-        let remaining = max(width - label.count - 4, 2)
-        let line = "┌─[\(label)]" + String(repeating: "─", count: remaining) + "┐"
-        return Text(line)
-            .font(Theme.monoSM)
-            .foregroundColor(Theme.phosphorDim)
-            .lineLimit(1)
+/// The ∅ mark: a circle crossed by a single diagonal.
+struct NullGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let r = side / 2
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        var p = Path()
+        p.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: side, height: side))
+        // Diagonal extends ~18% past the circle, bottom-left → top-right.
+        let d = (r * 1.18) / 2.0.squareRoot()
+        p.move(to: CGPoint(x: c.x - d, y: c.y + d))
+        p.addLine(to: CGPoint(x: c.x + d, y: c.y - d))
+        return p
     }
 }
 
-struct ASCIIBoxBottom: View {
-    let width: Int
+/// Chrome ∅ logo.
+struct NullLogo: View {
+    var size: CGFloat = 28
     var body: some View {
-        let line = "└" + String(repeating: "─", count: max(width - 2, 2)) + "┘"
-        return Text(line)
-            .font(Theme.monoSM)
-            .foregroundColor(Theme.phosphorDim)
-            .lineLimit(1)
+        NullGlyph()
+            .stroke(Theme.chrome, style: StrokeStyle(lineWidth: max(1.5, size * 0.09), lineCap: .round))
+            .frame(width: size * 0.8, height: size * 0.8)
+            .frame(width: size, height: size)
+            .accessibilityLabel("Null Mode")
     }
 }
 
+/// "NULL MODE" wordmark in chrome.
+struct Wordmark: View {
+    var size: CGFloat = 15
+    var body: some View {
+        Text("NULL MODE")
+            .font(Theme.sans(size, weight: .heavy))
+            .tracking(size * 0.28)
+            .foregroundStyle(Theme.chrome)
+            .fixedSize()
+    }
+}
+
+/// Small uppercase section label followed by a hairline rule.
 struct SectionHeader: View {
     let title: String
     var body: some View {
-        HStack(spacing: 0) {
-            Text("── [ \(title) ] ")
-                .font(Theme.monoSM.weight(.semibold))
-                .foregroundColor(Theme.phosphorDim)
+        HStack(spacing: 10) {
+            Text(title.uppercased())
+                .font(Theme.caption)
+                .tracking(1.4)
+                .foregroundColor(Theme.textMuted)
+                .fixedSize()
             Rectangle()
-                .fill(Theme.phosphorMuted)
-                .frame(height: 1)
+                .fill(Theme.border)
+                .frame(height: Theme.hairline)
         }
+    }
+}
+
+/// Primary call-to-action: dark text on chrome. Falls back to an inert
+/// surface look when disabled so chrome is never shown on a dead button.
+struct ChromeButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.sans(14, weight: .semibold))
+            .foregroundColor(isEnabled ? Theme.background : Theme.steel)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+                    .fill(isEnabled ? AnyShapeStyle(Theme.chrome) : AnyShapeStyle(Theme.surface))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+                    .stroke(isEnabled ? Color.white.opacity(0.35) : Theme.border, lineWidth: Theme.hairline)
+            )
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Secondary button: transparent with a 1px border.
+struct OutlineButtonStyle: ButtonStyle {
+    var tint: Color = Theme.foreground
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.sans(12, weight: .semibold))
+            .foregroundColor(isEnabled ? tint : Theme.steel)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(configuration.isPressed ? Theme.border : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isEnabled ? tint.opacity(0.5) : Theme.border, lineWidth: Theme.hairline)
+            )
+            .contentShape(Rectangle())
+    }
+}
+
+/// Pulsing status dot.
+struct PulseDot: View {
+    var color: Color = Theme.danger
+    @State private var on = true
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 7, height: 7)
+            .opacity(on ? 1 : 0.35)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever()) {
+                    on.toggle()
+                }
+            }
     }
 }

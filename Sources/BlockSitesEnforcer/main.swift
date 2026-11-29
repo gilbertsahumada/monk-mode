@@ -1,5 +1,5 @@
 import Foundation
-import MonkModeCore
+import NullModeCore
 
 struct EnforcerState: Codable {
     var lastHostsHash: Int
@@ -12,7 +12,7 @@ struct EnforcerState: Codable {
 private let enforcerLogMaxBytes: Int = 1_000_000
 
 private func rotateLogIfNeeded() {
-    let path = MonkModeConstants.enforcerLogPath
+    let path = NullModeConstants.enforcerLogPath
     guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
           let size = attrs[.size] as? Int,
           size >= enforcerLogMaxBytes else {
@@ -26,9 +26,9 @@ private func rotateLogIfNeeded() {
 /// Strip user-chosen domains from log messages so another local user
 /// (or an attacker who later gains read access to the log) cannot
 /// reconstruct the block list from the tail. A debug build with
-/// `MONKMODE_LOG_VERBOSE=1` in the environment preserves raw content.
+/// `NULLMODE_LOG_VERBOSE=1` in the environment preserves raw content.
 private func redact(_ message: String) -> String {
-    if ProcessInfo.processInfo.environment["MONKMODE_LOG_VERBOSE"] == "1" {
+    if ProcessInfo.processInfo.environment["NULLMODE_LOG_VERBOSE"] == "1" {
         return message
     }
     let pattern = #"([a-z0-9][a-z0-9-]{0,61}\.)+[a-z]{2,}"#
@@ -43,18 +43,18 @@ func enforcerLog(_ message: String) {
     rotateLogIfNeeded()
     let timestamp = ISO8601DateFormatter().string(from: Date())
     let entry = "[\(timestamp)] \(redact(message))\n"
-    if let handle = FileHandle(forWritingAtPath: MonkModeConstants.enforcerLogPath) {
+    if let handle = FileHandle(forWritingAtPath: NullModeConstants.enforcerLogPath) {
         handle.seekToEndOfFile()
         handle.write(entry.data(using: .utf8) ?? Data())
         handle.closeFile()
     } else if let data = entry.data(using: .utf8) {
-        try? data.write(to: URL(fileURLWithPath: MonkModeConstants.enforcerLogPath))
+        try? data.write(to: URL(fileURLWithPath: NullModeConstants.enforcerLogPath))
     }
 }
 
 func loadConfiguration() -> BlockConfiguration? {
-    guard FileManager.default.fileExists(atPath: MonkModeConstants.configFilePath),
-          let data = try? Data(contentsOf: URL(fileURLWithPath: MonkModeConstants.configFilePath)),
+    guard FileManager.default.fileExists(atPath: NullModeConstants.configFilePath),
+          let data = try? Data(contentsOf: URL(fileURLWithPath: NullModeConstants.configFilePath)),
           let config = try? JSONDecoder().decode(BlockConfiguration.self, from: data) else {
         return nil
     }
@@ -62,10 +62,10 @@ func loadConfiguration() -> BlockConfiguration? {
 }
 
 func loadState() -> EnforcerState {
-    guard FileManager.default.fileExists(atPath: MonkModeConstants.stateFilePath) else {
+    guard FileManager.default.fileExists(atPath: NullModeConstants.stateFilePath) else {
         return EnforcerState(lastHostsHash: 0, firstRunDone: false)
     }
-    guard let data = try? Data(contentsOf: URL(fileURLWithPath: MonkModeConstants.stateFilePath)),
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: NullModeConstants.stateFilePath)),
           let state = try? JSONDecoder().decode(EnforcerState.self, from: data) else {
         enforcerLog("State file corrupt — resetting but preserving firstRunDone=true to avoid redundant DNS flush")
         return EnforcerState(lastHostsHash: 0, firstRunDone: true)
@@ -75,7 +75,7 @@ func loadState() -> EnforcerState {
 
 func saveState(_ state: EnforcerState) {
     if let data = try? JSONEncoder().encode(state) {
-        try? data.write(to: URL(fileURLWithPath: MonkModeConstants.stateFilePath))
+        try? data.write(to: URL(fileURLWithPath: NullModeConstants.stateFilePath))
     }
 }
 
@@ -86,20 +86,20 @@ func computeHostsHash(_ content: String) -> Int {
 }
 
 func applyBlocks(_ sites: [String], forceDNSFlush: Bool) {
-    guard var hostsContent = try? String(contentsOfFile: MonkModeConstants.hostsPath, encoding: .utf8) else {
-        enforcerLog("Error: could not read \(MonkModeConstants.hostsPath)")
+    guard var hostsContent = try? String(contentsOfFile: NullModeConstants.hostsPath, encoding: .utf8) else {
+        enforcerLog("Error: could not read \(NullModeConstants.hostsPath)")
         return
     }
 
     let currentHash = computeHostsHash(hostsContent)
     let state = loadState()
 
-    hostsContent = HostsGenerator.cleanHostsContent(hostsContent, marker: MonkModeConstants.marker)
-    let newContent = hostsContent + HostsGenerator.generateHostsEntries(for: sites, marker: MonkModeConstants.marker)
+    hostsContent = HostsGenerator.cleanHostsContent(hostsContent, marker: NullModeConstants.marker)
+    let newContent = hostsContent + HostsGenerator.generateHostsEntries(for: sites, marker: NullModeConstants.marker)
     let newHash = computeHostsHash(newContent)
 
     if currentHash != newHash || forceDNSFlush {
-        try? newContent.write(toFile: MonkModeConstants.hostsPath, atomically: true, encoding: .utf8)
+        try? newContent.write(toFile: NullModeConstants.hostsPath, atomically: true, encoding: .utf8)
 
         if forceDNSFlush {
             runCommand("/usr/bin/dscacheutil", args: ["-flushcache"])
@@ -118,10 +118,12 @@ func applyBlocks(_ sites: [String], forceDNSFlush: Bool) {
 func removeBlocks() {
     enforcerLog("removeBlocks() invoked — timer expired or forced cleanup")
 
-    if let hostsContent = try? String(contentsOfFile: MonkModeConstants.hostsPath, encoding: .utf8) {
-        let cleanedContent = HostsGenerator.cleanHostsContent(hostsContent, marker: MonkModeConstants.marker)
+    if let hostsContent = try? String(contentsOfFile: NullModeConstants.hostsPath, encoding: .utf8) {
+        var cleanedContent = HostsGenerator.cleanHostsContent(hostsContent, marker: NullModeConstants.marker)
+        // Also strip pre-rebrand MonkMode entries so upgraded installs end clean.
+        cleanedContent = HostsGenerator.cleanHostsContent(cleanedContent, marker: NullModeConstants.legacyMarker)
         if cleanedContent != hostsContent {
-            try? cleanedContent.write(toFile: MonkModeConstants.hostsPath, atomically: true, encoding: .utf8)
+            try? cleanedContent.write(toFile: NullModeConstants.hostsPath, atomically: true, encoding: .utf8)
             enforcerLog("Hosts file cleaned")
         }
     }
@@ -131,18 +133,18 @@ func removeBlocks() {
 
     FirewallManager.shared.removeFirewallRules()
 
-    try? FileManager.default.removeItem(atPath: MonkModeConstants.configFilePath)
-    try? FileManager.default.removeItem(atPath: MonkModeConstants.ipCachePath)
-    try? FileManager.default.removeItem(atPath: MonkModeConstants.hostsBackupPath)
-    try? FileManager.default.removeItem(atPath: MonkModeConstants.stateFilePath)
+    try? FileManager.default.removeItem(atPath: NullModeConstants.configFilePath)
+    try? FileManager.default.removeItem(atPath: NullModeConstants.ipCachePath)
+    try? FileManager.default.removeItem(atPath: NullModeConstants.hostsBackupPath)
+    try? FileManager.default.removeItem(atPath: NullModeConstants.stateFilePath)
 
-    let cleanupPlistPath = MonkModeConstants.cleanupDaemonPlistPath
+    let cleanupPlistPath = NullModeConstants.cleanupDaemonPlistPath
     if FileManager.default.fileExists(atPath: cleanupPlistPath) {
         runCommand("/bin/launchctl", args: ["unload", "-w", cleanupPlistPath])
         try? FileManager.default.removeItem(atPath: cleanupPlistPath)
     }
 
-    let enforcerPlistPath = MonkModeConstants.enforcerDaemonPlistPath
+    let enforcerPlistPath = NullModeConstants.enforcerDaemonPlistPath
     runCommand("/bin/launchctl", args: ["unload", "-w", enforcerPlistPath])
     try? FileManager.default.removeItem(atPath: enforcerPlistPath)
 

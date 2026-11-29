@@ -1,11 +1,11 @@
 import Foundation
-import MonkModeCore
+import NullModeCore
 
 class FirewallManager {
     static let shared = FirewallManager()
 
-    private let pfRulesPath = MonkModeConstants.pfAnchorPath
-    private let ipCachePath = MonkModeConstants.ipCachePath
+    private let pfRulesPath = NullModeConstants.pfAnchorPath
+    private let ipCachePath = NullModeConstants.ipCachePath
 
     struct IPCache: Codable {
         var ips: [String: [String]]
@@ -22,7 +22,7 @@ class FirewallManager {
         }
 
         // Recreate rules from cache
-        var rules = "# MonkMode firewall rules\n"
+        var rules = "# NullMode firewall rules\n"
 
         // Per-IP rules
         for (_, ips) in cache.ips {
@@ -77,7 +77,7 @@ class FirewallManager {
     }
 
     private func removePfAnchor() {
-        let pfConfPath = MonkModeConstants.pfConfPath
+        let pfConfPath = NullModeConstants.pfConfPath
         guard let pfConf = try? String(contentsOfFile: pfConfPath, encoding: .utf8) else {
             log("Error: could not read \(pfConfPath)")
             return
@@ -100,7 +100,7 @@ class FirewallManager {
     }
 
     private func log(_ message: String) {
-        let logPath = MonkModeConstants.enforcerLogPath
+        let logPath = NullModeConstants.enforcerLogPath
         let timestamp = ISO8601DateFormatter().string(from: Date())
         let entry = "[\(timestamp)] \(message)\n"
         if let handle = FileHandle(forWritingAtPath: logPath) {
