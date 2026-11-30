@@ -50,9 +50,9 @@ struct DurationPicker: View {
     private var customPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 22) {
-                stepper(value: "\(viewModel.hours) h", width: 74,
+                stepper(value: hoursBinding, unit: "h", fieldLabel: "Hours",
                         minusLabel: "Fewer hours", plusLabel: "More hours", by: 60)
-                stepper(value: String(format: "%02d min", viewModel.minutes), width: 92,
+                stepper(value: minutesBinding, unit: "min", fieldLabel: "Minutes",
                         minusLabel: "Fewer minutes", plusLabel: "More minutes", by: 5)
             }
             HStack(spacing: 10) {
@@ -85,14 +85,38 @@ struct DurationPicker: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous).stroke(Theme.borderStrong))
     }
 
-    private func stepper(value: String, width: CGFloat, minusLabel: String, plusLabel: String, by step: Int) -> some View {
+    /// Typed values are clamped: hours 0...23, minutes 0...59.
+    private var hoursBinding: Binding<Int> {
+        Binding(get: { viewModel.hours },
+                set: { viewModel.hours = min(DurationMath.maxHours, max(0, $0)) })
+    }
+
+    private var minutesBinding: Binding<Int> {
+        Binding(get: { viewModel.minutes },
+                set: { viewModel.minutes = min(59, max(0, $0)) })
+    }
+
+    private func stepper(value: Binding<Int>, unit: String, fieldLabel: String,
+                         minusLabel: String, plusLabel: String, by step: Int) -> some View {
         HStack(spacing: 10) {
             stepButton("minus", label: minusLabel) { apply(-step) }
-            Text(value)
-                .font(Theme.display(22, .bold))
-                .monospacedDigit()
-                .foregroundStyle(Theme.foreground)
-                .frame(minWidth: width)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                LiveIntField(value: value)
+                    .font(Theme.display(22, .bold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(Theme.foreground)
+                    .tint(Theme.silver)
+                    .frame(width: 44)
+                    .accessibilityLabel(Text(fieldLabel))
+                Text(unit)
+                    .font(Theme.display(22, .bold))
+                    .foregroundStyle(Theme.foreground)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(Capsule().fill(Theme.surfaceRaised))
+            .overlay(Capsule().stroke(Theme.borderStrong))
             stepButton("plus", label: plusLabel) { apply(step) }
         }
     }
@@ -115,5 +139,28 @@ struct DurationPicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// Number field that applies each keystroke immediately (a value-bound
+/// TextField only commits on Return or focus loss, so typing "1" and then
+/// holding the disc would start with the previous value). Non-digits are
+/// dropped; an empty field counts as 0. Stepper changes flow back in.
+private struct LiveIntField: View {
+    @Binding var value: Int
+    @State private var text = ""
+
+    var body: some View {
+        TextField("", text: $text)
+            .textFieldStyle(.plain)
+            .onAppear { text = String(value) }
+            .onChange(of: text) { new in
+                let digits = String(new.filter(\.isNumber).prefix(2))
+                if digits != new { text = digits; return }
+                value = Int(digits) ?? 0
+            }
+            .onChange(of: value) { new in
+                if Int(text) ?? 0 != new { text = String(new) }
+            }
     }
 }
