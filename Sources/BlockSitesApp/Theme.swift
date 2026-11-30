@@ -65,6 +65,13 @@ enum Theme {
         center: .center
     )
 
+    /// "Live" green: the ring and halo while a lockdown runs.
+    static let liveGreen = Color(hex: 0x5BBD74)
+    static let liveRing = LinearGradient(
+        colors: [Color(hex: 0xA7E8B8), Color(hex: 0x5BBD74), Color(hex: 0x8FDCA3)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
     // MARK: - Type
 
     static let wordmark = Font.system(size: 15, weight: .bold).width(.expanded)

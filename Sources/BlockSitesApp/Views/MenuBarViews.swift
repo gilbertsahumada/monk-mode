@@ -51,13 +51,24 @@ struct MenuBarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                BrushedDisc(size: 74) {
-                    NullGlyph()
-                        .stroke(Theme.engraved, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                        .frame(width: 34, height: 34)
-                        .shadow(color: .white.opacity(0.7), radius: 0, y: 1)
+                ZStack {
+                    if viewModel.isBlocking {
+                        Circle()
+                            .trim(from: 0, to: CGFloat(max(0, min(1, 1 - viewModel.progress))))
+                            .stroke(Theme.liveRing, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 80, height: 80)
+                            .shadow(color: Theme.liveGreen.opacity(0.35), radius: 6)
+                    }
+                    BrushedDisc(size: 70) {
+                        NullGlyph()
+                            .stroke(Theme.engraved, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                            .frame(width: 32, height: 32)
+                            .shadow(color: .white.opacity(0.7), radius: 0, y: 1)
+                    }
+                    .environmentObject(light)
                 }
-                .environmentObject(light)
+                .frame(width: 84, height: 84)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(viewModel.isBlocking ? "LOCKDOWN ACTIVE" : "READY")
@@ -81,7 +92,9 @@ struct MenuBarPanel: View {
             }
 
             if viewModel.isBlocking, let config = viewModel.config {
-                MetalProgressBar(fraction: 1 - viewModel.progress)
+                MetalProgressBar(fraction: 1 - viewModel.progress,
+                                 fill: LinearGradient(colors: [Color(hex: 0x5BBD74), Color(hex: 0xA7E8B8)],
+                                                      startPoint: .leading, endPoint: .trailing))
                 FlowLayout(spacing: 6, runSpacing: 6) {
                     ForEach(config.sites.prefix(2), id: \.self) { DomainPill(domain: $0) }
                     if config.sites.count > 2 {

@@ -62,14 +62,15 @@ struct ProgressPane: View {
 struct MetalProgressBar: View {
     var fraction: Double
     var height: CGFloat = 6
+    var fill: LinearGradient = LinearGradient(colors: [Color(hex: 0xAEB7C6), Color(hex: 0xF8FAFC)],
+                                              startPoint: .leading, endPoint: .trailing)
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.tile)
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(hex: 0xAEB7C6), Color(hex: 0xF8FAFC)],
-                                         startPoint: .leading, endPoint: .trailing))
+                    .fill(fill)
                     .frame(width: geo.size.width * CGFloat(max(0, min(1, fraction))))
                     .animation(.linear(duration: 1), value: fraction)
             }

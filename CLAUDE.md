@@ -36,8 +36,8 @@ Three targets in `Sources/`:
   - `BlockSitesApp.swift` → `SelfControlApp.swift` — `@main` SwiftUI App entry point.
   - `ContentView.swift` — Splash, then `MainWindowView`.
   - `Views/MainWindowView.swift` — Sidebar (Session, Sites, Progress, Settings) and status card.
-  - `Views/SessionPane.swift` — Dial + duration picker + hold-to-start, or the active lockdown.
-  - `Views/SessionDial.swift` — Self-contained brushed-steel dial (idle ∅ / countdown + chrome ring).
+  - `Views/SessionPane.swift` — Disc + hint/time left, duration picker, or the active lockdown.
+  - `Views/SessionDial.swift` — The play disc: hold 1.2 s to start (▶), then ∅ inside a green time-left ring.
   - `Views/SitesPane.swift`, `ProgressPane.swift`, `SettingsPane.swift` — the other sections.
   - `Views/MenuBarViews.swift` — MenuBarExtra label (∅ + time left) and panel.
   - `ViewModels/BlockViewModel.swift` — All state + blocking logic.
