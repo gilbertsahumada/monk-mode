@@ -23,14 +23,14 @@ const FEATURES = [
 
 export function Features() {
   return (
-    <section className="rounded-2xl border bg-surface px-6 py-8 sm:px-10">
+    <section className="rounded-3xl border bg-surface/80 px-6 py-8 sm:px-10">
       <SectionTitle>Features</SectionTitle>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {FEATURES.map((f) => (
           <article
             key={f.title}
-            className="rounded-[10px] border bg-background p-5 transition-colors hover:border-steel"
+            className="rounded-2xl border border-border-strong bg-surface p-5 transition-colors hover:border-silver/50"
           >
             <h3 className="text-sm font-semibold text-foreground">{f.title}</h3>
             <p className="mt-2 text-[13px] leading-relaxed text-muted">{f.description}</p>
@@ -43,7 +43,7 @@ export function Features() {
 
 export function SectionTitle({ children }: { children: string }) {
   return (
-    <h2 className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+    <h2 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-steel">
       <span>{children}</span>
       <span className="flex-1 border-t" />
     </h2>

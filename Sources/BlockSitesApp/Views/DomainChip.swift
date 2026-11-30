@@ -14,7 +14,7 @@ struct DomainChip: View {
             Button(action: onRemove) {
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(Theme.textMuted)
+                    .foregroundColor(Theme.textSecondary)
                     .frame(width: 16, height: 16)
                     .contentShape(Rectangle())
             }
@@ -25,6 +25,6 @@ struct DomainChip: View {
         .padding(.trailing, 4)
         .padding(.vertical, 4)
         .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().stroke(Theme.border, lineWidth: Theme.hairline))
+        .overlay(Capsule().stroke(Theme.borderStrong, lineWidth: 1))
     }
 }

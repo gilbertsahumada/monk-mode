@@ -5,152 +5,133 @@ struct ActiveBlockView: View {
     @EnvironmentObject var viewModel: BlockViewModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
 
-                    countdownRing
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-
-                    if let config = viewModel.config {
-                        HStack {
-                            label("Ends at", value: endTimeFormatter.string(from: config.endTime))
-                            Spacer()
-                            label("Progress", value: "\(Int(viewModel.progress * 100))%")
-                        }
-                        .padding(14)
-                        .card()
-                    }
-
-                    if let config = viewModel.config {
-                        VStack(alignment: .leading, spacing: 12) {
-                            SectionHeader(title: "Blocked · \(config.sites.count)")
-                            VStack(spacing: 0) {
-                                ForEach(Array(config.sites.enumerated()), id: \.element) { idx, site in
-                                    if idx > 0 {
-                                        Rectangle().fill(Theme.border).frame(height: Theme.hairline)
-                                    }
-                                    HStack(spacing: 10) {
-                                        Image(systemName: "nosign")
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundColor(Theme.steel)
-                                        Text(site)
-                                            .font(Theme.domain)
-                                            .foregroundColor(Theme.foreground)
-                                        Spacer()
-                                        Text("+\(DomainExpander.subdomainCount(for: site)) subdomains")
-                                            .font(Theme.caption)
-                                            .foregroundColor(Theme.steel)
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 10)
-                                }
-                            }
-                            .card()
-                        }
-                    }
-
-                    Text("No pause. No override. The timer is the only way out.")
-                        .font(Theme.caption)
-                        .foregroundColor(Theme.textMuted)
-                        .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Lockdown in progress")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("Everything can wait.")
+                        .font(Theme.display(24))
+                        .foregroundStyle(Theme.foreground)
                 }
-                .padding(28)
-            }
+                .padding(.top, 22)
 
-            statusBar
+                dial
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 26)
+
+                if let config = viewModel.config {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionLabel(text: "Blocked · \(config.sites.count)")
+                        VStack(spacing: 0) {
+                            ForEach(Array(config.sites.enumerated()), id: \.element) { idx, site in
+                                if idx > 0 {
+                                    Rectangle().fill(Theme.border).frame(height: 1)
+                                }
+                                HStack(spacing: 10) {
+                                    Image(systemName: "nosign")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundColor(Theme.textTertiary)
+                                    Text(site)
+                                        .font(Theme.domain)
+                                        .foregroundColor(Theme.foreground)
+                                    Spacer()
+                                    Text("+\(DomainExpander.subdomainCount(for: site)) subdomains")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(Theme.textTertiary)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                            }
+                        }
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.border))
+                    }
+                    .padding(.top, 28)
+                }
+
+                Text("No pause. No override. The timer is the only way out.")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 22)
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 22)
         }
     }
 
     // MARK: - Pieces
 
     private var header: some View {
-        HStack(spacing: 12) {
-            NullLogo(size: 30)
-            Wordmark(size: 15)
+        HStack {
+            Wordmark()
             Spacer()
             HStack(spacing: 7) {
                 PulseDot()
-                Text("Lockdown active")
-                    .font(Theme.bodyStrong)
-                    .foregroundColor(Theme.foreground)
+                Text("ACTIVE")
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(1.5)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .overlay(Capsule().stroke(Theme.border, lineWidth: Theme.hairline))
+            .foregroundStyle(Theme.mist)
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Theme.surfaceRaised, in: Capsule())
+            .overlay(Capsule().stroke(Theme.borderStrong))
         }
     }
 
-    private var countdownRing: some View {
-        ZStack {
+    /// Brushed steel disc with the remaining time engraved, wrapped in a
+    /// chrome progress ring that shrinks as time runs out.
+    private var dial: some View {
+        let fraction = max(0, min(1, 1 - viewModel.progress))
+        return ZStack {
             Circle()
-                .stroke(Theme.border, lineWidth: 2)
+                .fill(Theme.tile)
+                .frame(width: 272, height: 272)
             Circle()
-                .trim(from: 0, to: max(0.002, 1 - viewModel.progress))
-                .stroke(Theme.chrome, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .trim(from: 0, to: fraction)
+                .stroke(Theme.ringChrome, style: StrokeStyle(lineWidth: 8))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.4), value: viewModel.progress)
-            VStack(spacing: 6) {
-                Text(formatCountdown(viewModel.remainingSeconds))
-                    .font(Theme.mono(40, weight: .semibold))
-                    .foregroundStyle(Theme.chrome)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                Text("REMAINING")
-                    .font(Theme.caption)
-                    .tracking(1.6)
-                    .foregroundColor(Theme.textMuted)
+                .frame(width: 264, height: 264)
+                .animation(.linear(duration: 1), value: fraction)
+            Circle().fill(Theme.background).frame(width: 256, height: 256)
+
+            BrushedDisc(size: 242) {
+                VStack(spacing: 4) {
+                    Text("REMAINING")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(2.4)
+                    Text(formatCountdown(viewModel.remainingSeconds))
+                        .font(Theme.display(40, .bold))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    if let config = viewModel.config {
+                        Text("until \(endTimeFormatter.string(from: config.endTime))")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                }
+                .engraved()
+                .padding(.horizontal, 26)
             }
-            .padding(.horizontal, 24)
         }
-        .frame(width: 260, height: 260)
         .accessibilityElement(children: .combine)
-    }
-
-    private func label(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased())
-                .font(Theme.caption)
-                .tracking(1)
-                .foregroundColor(Theme.textMuted)
-            Text(value)
-                .font(Theme.mono(15, weight: .semibold))
-                .foregroundColor(Theme.foreground)
-        }
-    }
-
-    private var statusBar: some View {
-        HStack(spacing: 14) {
-            HStack(spacing: 6) {
-                Circle().fill(Theme.danger).frame(width: 6, height: 6)
-                Text("Locked")
-            }
-            Text("\(Int(viewModel.progress * 100))% elapsed")
-            Spacer()
-            Text(formatCountdown(viewModel.remainingSeconds))
-                .font(Theme.mono(11, weight: .medium))
-        }
-        .font(Theme.caption)
-        .foregroundColor(Theme.textMuted)
-        .padding(.vertical, 8)
-        .padding(.horizontal, 16)
-        .background(Theme.surface)
-        .overlay(Rectangle().frame(height: Theme.hairline).foregroundColor(Theme.border), alignment: .top)
     }
 
     private var endTimeFormatter: DateFormatter {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
+        f.timeStyle = .short
+        f.dateStyle = .none
         return f
     }
 
     private func formatCountdown(_ seconds: TimeInterval) -> String {
-        let h = Int(seconds) / 3600
-        let m = (Int(seconds) % 3600) / 60
-        let s = Int(seconds) % 60
-        return String(format: "%02d:%02d:%02d", h, m, s)
+        let s = max(0, Int(seconds))
+        let h = s / 3600, m = (s / 60) % 60, x = s % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, x) : String(format: "%02d:%02d", m, x)
     }
 }

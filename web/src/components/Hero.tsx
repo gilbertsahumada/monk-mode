@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import logo from '../assets/logo.svg'
+import { MetalDial } from './MetalDial'
 
 const OWNER = 'gilbertsahumada'
 const REPO = 'monk-mode'
@@ -46,44 +46,52 @@ export function Hero() {
   }, [])
 
   return (
-    <section className="rounded-2xl border bg-surface px-6 py-10 sm:px-10 sm:py-12">
-      <div className="flex items-center gap-4">
-        <img src={logo} alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
-        <h1
-          aria-label="Null Mode"
-          className="text-chrome text-3xl font-extrabold tracking-[0.28em] sm:text-4xl"
-        >
+    <section className="rounded-3xl border bg-surface/80 px-6 py-8 sm:px-10 sm:py-10">
+      <div className="flex items-center justify-between">
+        <span aria-label="Null Mode" className="chrome-text font-display text-[15px] font-bold tracking-[0.22em]">
           NULL MODE
-        </h1>
+        </span>
+        <span className="inline-flex h-7 items-center rounded-full border border-border-strong px-3 text-[10px] font-extrabold tracking-[0.15em] text-muted">
+          macOS 13+
+        </span>
       </div>
 
-      <p className="mt-8 max-w-xl text-lg leading-relaxed text-foreground">
-        A strict website blocker for macOS.
-      </p>
-      <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">
-        Pick the sites, set a timer, lock it in. Once a lockdown starts there is no pause and no
-        override — until the timer runs out.
-      </p>
+      <div className="mt-10 grid items-center gap-10 sm:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-sm text-muted">Strict website blocker for macOS</p>
+          <h1 className="font-display mt-2 text-3xl font-semibold leading-tight text-foreground sm:text-[34px]">
+            Everything can wait.
+          </h1>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+            Pick the sites, set a timer, hold to lock it in. Once a lockdown starts there is no pause and no
+            override — until the timer runs out.
+          </p>
+        </div>
+        <div className="flex justify-center">
+          <MetalDial size={240} />
+        </div>
+      </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
         <a
           href={release.downloadUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-[10px] border border-white/35 bg-chrome px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-90"
+          className="titanium inline-flex h-14 items-center justify-center px-8 text-[15px] font-bold transition-transform active:scale-[0.98] sm:min-w-[260px]"
         >
-          Download for macOS
+          <span className="sheen" aria-hidden />
+          <span className="relative">Download for macOS</span>
         </a>
-        <div className="inline-flex items-center gap-2 rounded-[10px] border px-3 py-3 text-xs text-muted">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-steel" />
+        <div className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-border-strong px-5 text-xs text-muted">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-foreground shadow-[0_0_8px_#F0F2F4]" />
           {release.loading ? 'Checking latest release…' : `Latest: ${release.version}`}
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-steel">
-        <span>macOS 13+</span>
         <span>Native SwiftUI</span>
         <span>Zero telemetry</span>
+        <span>Open source</span>
       </div>
     </section>
   )

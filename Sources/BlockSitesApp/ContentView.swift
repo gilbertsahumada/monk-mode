@@ -3,10 +3,11 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var viewModel: BlockViewModel
     @State private var launched = false
+    @StateObject private var light = MetalLight()
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            NullBackground()
 
             if launched {
                 mainUI
@@ -20,7 +21,8 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
-        .frame(minWidth: 560, minHeight: 640)
+        .trackMetalLight(light)
+        .frame(minWidth: 560, minHeight: 680)
         .preferredColorScheme(.dark)
     }
 

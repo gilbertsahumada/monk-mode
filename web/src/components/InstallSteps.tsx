@@ -26,17 +26,17 @@ const LINKS = [
 
 export function InstallSteps() {
   return (
-    <section className="rounded-2xl border bg-surface px-6 py-8 sm:px-10">
+    <section className="rounded-3xl border bg-surface/80 px-6 py-8 sm:px-10">
       <SectionTitle>Install</SectionTitle>
 
       <ol className="mt-6 space-y-4">
         {STEPS.map((s, i) => (
           <li key={s.command} className="flex gap-4">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] text-muted">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center titanium-soft rounded-full text-[11px] font-bold">
               {i + 1}
             </span>
             <div className="min-w-0">
-              <code className="block overflow-x-auto rounded-md border bg-background px-3 py-2 font-mono text-xs text-foreground sm:text-[13px]">
+              <code className="block overflow-x-auto rounded-xl border border-border-strong bg-background px-3 py-2 font-mono text-xs text-foreground sm:text-[13px]">
                 {s.command}
               </code>
               <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{s.note}</p>

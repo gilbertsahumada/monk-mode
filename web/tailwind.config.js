@@ -8,11 +8,16 @@ export default {
       colors: {
         background: 'var(--background)',
         surface: 'var(--surface)',
+        'surface-raised': 'var(--surface-raised)',
+        tile: 'var(--tile)',
         border: 'var(--border)',
+        'border-strong': 'var(--border-strong)',
         foreground: 'var(--foreground)',
-        muted: 'var(--text-muted)',
+        muted: 'var(--text-secondary)',
+        steel: 'var(--text-tertiary)',
         silver: 'var(--silver)',
-        steel: 'var(--steel)',
+        mist: 'var(--mist)',
+        ink: 'var(--ink)',
         danger: 'var(--danger)',
       },
       fontFamily: {
@@ -26,9 +31,6 @@ export default {
           'sans-serif',
         ],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'Menlo', 'monospace'],
-      },
-      backgroundImage: {
-        chrome: 'var(--chrome)',
       },
     },
   },
