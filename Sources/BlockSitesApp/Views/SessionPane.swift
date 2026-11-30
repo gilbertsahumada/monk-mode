@@ -87,6 +87,7 @@ struct SessionPane: View {
     private var hint: String {
         if viewModel.isProcessing { return "Starting…" }
         if viewModel.allSitesToBlock.isEmpty { return "Pick a site in Sites first" }
+        if currentMinutes == 0 { return "Set a duration first" }
         return holding ? "Keep holding…" : "Hold the disc to start"
     }
 

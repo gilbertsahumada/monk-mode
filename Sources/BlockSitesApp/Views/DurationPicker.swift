@@ -25,7 +25,12 @@ struct DurationPicker: View {
                     }
                 }
                 chip("Custom", selected: viewModel.durationIsCustom) {
+                    // Start from zero so a typed "1" in minutes means 1 minute,
+                    // not 1 h 1 min carried over from the previous preset.
+                    guard !viewModel.durationIsCustom else { return }
                     viewModel.durationIsCustom = true
+                    viewModel.hours = 0
+                    viewModel.minutes = 0
                 }
             }
 
