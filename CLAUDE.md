@@ -34,9 +34,12 @@ Three targets in `Sources/`:
 
 - **BlockSitesApp/** (now SelfControl) — SwiftUI macOS app.
   - `BlockSitesApp.swift` → `SelfControlApp.swift` — `@main` SwiftUI App entry point.
-  - `ContentView.swift` — Switches between SetupView and ActiveBlockView.
-  - `Views/SetupView.swift` — Site toggles, custom domain field, duration picker.
-  - `Views/ActiveBlockView.swift` — Countdown timer, progress bar, blocked sites list.
+  - `ContentView.swift` — Splash, then `MainWindowView`.
+  - `Views/MainWindowView.swift` — Sidebar (Session, Sites, Progress, Settings) and status card.
+  - `Views/SessionPane.swift` — Dial + duration picker + hold-to-start, or the active lockdown.
+  - `Views/SessionDial.swift` — Self-contained brushed-steel dial (idle ∅ / countdown + chrome ring).
+  - `Views/SitesPane.swift`, `ProgressPane.swift`, `SettingsPane.swift` — the other sections.
+  - `Views/MenuBarViews.swift` — MenuBarExtra label (∅ + time left) and panel.
   - `ViewModels/BlockViewModel.swift` — All state + blocking logic.
   - `Services/PrivilegedExecutor.swift` — `NSAppleScript` admin privilege escalation.
   - `Services/FirewallManager.swift` — IP resolution + pf rule generation.

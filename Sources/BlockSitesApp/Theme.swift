@@ -80,6 +80,11 @@ enum Theme {
     }
 
     static let domain = mono(12, weight: .medium)
+
+    // MARK: - Shape
+
+    /// Corner rule: controls are capsules; containers use this continuous radius.
+    static let containerRadius: CGFloat = 20
 }
 
 extension Color {
@@ -254,7 +259,7 @@ struct OutlineButtonStyle: ButtonStyle {
     }
 }
 
-/// Selection chip: titanium when chosen, thin border otherwise.
+/// Selection chip (capsule): titanium when chosen, thin border otherwise.
 struct MetalChip: View {
     let text: Text
     var selected: Bool
@@ -263,14 +268,14 @@ struct MetalChip: View {
         text
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(selected ? Theme.ink : Theme.mist)
-            .frame(maxWidth: .infinity)
-            .frame(height: 36)
+            .padding(.horizontal, 16)
+            .frame(height: 38)
             .background {
-                RoundedRectangle(cornerRadius: 12)
+                Capsule()
                     .fill(selected ? AnyShapeStyle(Theme.titaniumSoft) : AnyShapeStyle(Theme.surface))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
+                Capsule()
                     .stroke(selected ? Color.black : Theme.borderStrong, lineWidth: 1)
             }
     }
@@ -278,7 +283,7 @@ struct MetalChip: View {
 
 /// Dark container with a thin border.
 struct Panel<Content: View>: View {
-    var padding: CGFloat = 14
+    var padding: CGFloat = 16
     var stroke: Color = Theme.border
     @ViewBuilder var content: Content
 
@@ -286,8 +291,8 @@ struct Panel<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(stroke))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous).stroke(stroke))
     }
 }
 
@@ -351,5 +356,51 @@ struct PulseDot: View {
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.9).repeatForever()) { on.toggle() }
             }
+    }
+}
+
+/// Titanium switch: 46×28 capsule track, titanium when on, ink knob.
+struct MetalToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let on = configuration.isOn
+        return Button {
+            withAnimation(.easeOut(duration: 0.18)) { configuration.isOn.toggle() }
+        } label: {
+            HStack(spacing: 12) {
+                configuration.label
+                Spacer(minLength: 8)
+                ZStack(alignment: on ? .trailing : .leading) {
+                    Capsule()
+                        .fill(on ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFBFCFE), Color(hex: 0x9AA4B5)],
+                                                                 startPoint: .top, endPoint: .bottom))
+                                 : AnyShapeStyle(Theme.borderStrong))
+                    Circle()
+                        .fill(on ? Theme.ink : Theme.textSecondary)
+                        .frame(width: 22, height: 22)
+                        .padding(3)
+                }
+                .frame(width: 46, height: 28)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(on ? "On" : "Off"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Domain pill used in the active view and the menu bar panel.
+struct DomainPill: View {
+    let domain: String
+    var emphasized = false
+    var body: some View {
+        Text(domain)
+            .font(Theme.mono(emphasized ? 12 : 11, weight: .medium))
+            .foregroundStyle(emphasized ? Theme.foreground : Theme.mist)
+            .padding(.horizontal, emphasized ? 12 : 10)
+            .frame(height: emphasized ? 30 : 26)
+            .background(Capsule().fill(emphasized ? Theme.silver.opacity(0.08) : Color.clear))
+            .overlay(Capsule().stroke(emphasized ? Theme.silver.opacity(0.4) : Theme.borderStrong))
     }
 }
