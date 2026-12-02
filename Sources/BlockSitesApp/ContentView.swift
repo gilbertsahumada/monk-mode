@@ -10,7 +10,7 @@ struct ContentView: View {
             NullBackground()
 
             if launched {
-                mainUI
+                MainWindowView()
                     .transition(.opacity)
             } else {
                 SplashView {
@@ -22,16 +22,7 @@ struct ContentView: View {
             }
         }
         .trackMetalLight(light)
-        .frame(minWidth: 560, minHeight: 680)
+        .frame(minWidth: 960, minHeight: 640)
         .preferredColorScheme(.dark)
-    }
-
-    @ViewBuilder
-    private var mainUI: some View {
-        if viewModel.isBlocking {
-            ActiveBlockView()
-        } else {
-            SetupView()
-        }
     }
 }

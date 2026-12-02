@@ -9,8 +9,10 @@ class BlockViewModel: ObservableObject {
     @Published var customDomains: [String] = []
     @Published var pendingDomainInput: String = ""
     @Published var pendingDomainError: String?
-    @Published var hours: Int = 0
-    @Published var minutes: Int = 30
+    @Published var hours: Int = 1
+    @Published var minutes: Int = 0
+    /// True when the user picked the "Custom" duration chip instead of a preset.
+    @Published var durationIsCustom: Bool = false
 
     // MARK: - Active Block State
 

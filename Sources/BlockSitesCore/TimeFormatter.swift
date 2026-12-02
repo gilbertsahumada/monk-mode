@@ -29,4 +29,11 @@ public enum TimeFormatter {
             return "\(m)m"
         }
     }
+
+    /// Formats a countdown as "1:05:09" (with hours) or "05:09" (without).
+    public static func formatCountdown(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds))
+        let h = s / 3600, m = (s / 60) % 60, x = s % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, x) : String(format: "%02d:%02d", m, x)
+    }
 }
