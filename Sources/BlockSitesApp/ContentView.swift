@@ -2,40 +2,27 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var viewModel: BlockViewModel
-    @State private var booted = false
+    @State private var launched = false
+    @StateObject private var light = MetalLight()
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            NullBackground()
 
-            if booted {
-                mainUI
+            if launched {
+                MainWindowView()
                     .transition(.opacity)
             } else {
-                BootSequenceView {
+                SplashView {
                     withAnimation(.easeOut(duration: 0.35)) {
-                        booted = true
+                        launched = true
                     }
                 }
                 .transition(.opacity)
             }
         }
-        .frame(minWidth: 560, minHeight: 640)
+        .trackMetalLight(light)
+        .frame(minWidth: 960, minHeight: 640)
         .preferredColorScheme(.dark)
-    }
-
-    private var mainUI: some View {
-        ZStack {
-            Group {
-                if viewModel.isBlocking {
-                    ActiveBlockView()
-                } else {
-                    SetupView()
-                }
-            }
-
-            Scanlines().ignoresSafeArea()
-            CRTFlicker().ignoresSafeArea()
-        }
     }
 }

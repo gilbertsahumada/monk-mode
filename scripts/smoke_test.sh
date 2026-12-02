@@ -1,10 +1,10 @@
 #!/bin/bash
-# Read-only smoke test for a local MonkMode install.
+# Read-only smoke test for a local NullMode install.
 # This script NEVER modifies system state — it only reads files and reports.
 #
 # Exit 0: system is clean (no stale block state), or state is consistent with
 #         an active block.
-# Exit 1: stale state detected — e.g. /etc/hosts has MONKMODE entries but
+# Exit 1: stale state detected — e.g. /etc/hosts has NULLMODE entries but
 #         there is no active block config, meaning cleanup failed.
 
 set -uo pipefail
@@ -15,14 +15,14 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-MARKER="# MONKMODE"
+MARKER="# NULLMODE"
 HOSTS="/etc/hosts"
 PF_CONF="/etc/pf.conf"
-PF_ANCHOR="/etc/pf.anchors/com.monkmode"
-ENFORCER_BIN="/usr/local/bin/monkmode-enforcer"
-ENFORCER_PLIST="/Library/LaunchDaemons/com.monkmode.enforcer.plist"
-CLEANUP_PLIST="/Library/LaunchDaemons/com.monkmode.cleanup.plist"
-CONFIG_FILE="/Library/Application Support/MonkMode/config.json"
+PF_ANCHOR="/etc/pf.anchors/com.nullmode"
+ENFORCER_BIN="/usr/local/bin/nullmode-enforcer"
+ENFORCER_PLIST="/Library/LaunchDaemons/com.nullmode.enforcer.plist"
+CLEANUP_PLIST="/Library/LaunchDaemons/com.nullmode.cleanup.plist"
+CONFIG_FILE="/Library/Application Support/NullMode/config.json"
 
 STATUS=0
 
@@ -31,7 +31,7 @@ warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 fail()  { echo -e "${RED}[FAIL]${NC} $1"; STATUS=1; }
 info()  { echo -e "${BLUE}[INFO]${NC} $1"; }
 
-echo "MonkMode smoke test (read-only)"
+echo "NullMode smoke test (read-only)"
 echo "=================================="
 
 # 1. Enforcer binary
@@ -73,14 +73,14 @@ else
 fi
 
 # 4. /etc/pf.conf anchor check
-if [[ -r "$PF_CONF" ]] && grep -q "com.monkmode" "$PF_CONF" 2>/dev/null; then
+if [[ -r "$PF_CONF" ]] && grep -q "com.nullmode" "$PF_CONF" 2>/dev/null; then
     if [[ $HAS_ACTIVE_CONFIG -eq 1 ]]; then
-        ok "/etc/pf.conf contains com.monkmode anchor (consistent with active block)"
+        ok "/etc/pf.conf contains com.nullmode anchor (consistent with active block)"
     else
-        fail "/etc/pf.conf contains com.monkmode anchor but no active config — STALE STATE"
+        fail "/etc/pf.conf contains com.nullmode anchor but no active config — STALE STATE"
     fi
 else
-    ok "/etc/pf.conf is clean of com.monkmode anchor"
+    ok "/etc/pf.conf is clean of com.nullmode anchor"
 fi
 
 # 5. pf anchor file
@@ -95,7 +95,7 @@ else
 fi
 
 # 6. Support dir permissions (see #24)
-SUPPORT_DIR="/Library/Application Support/MonkMode"
+SUPPORT_DIR="/Library/Application Support/NullMode"
 check_mode() {
     local path="$1"
     local expected="$2"
@@ -146,10 +146,10 @@ if [[ $STATUS -eq 0 ]]; then
     if [[ $HAS_ACTIVE_CONFIG -eq 1 ]]; then
         echo -e "${GREEN}State is consistent with an active block.${NC}"
     else
-        echo -e "${GREEN}System is clean. No stale MonkMode state detected.${NC}"
+        echo -e "${GREEN}System is clean. No stale NullMode state detected.${NC}"
     fi
 else
-    echo -e "${RED}Stale state detected. Launch MonkMode and use 'Clean up leftover block' to recover,${NC}"
+    echo -e "${RED}Stale state detected. Launch NullMode and use 'Clean up leftover block' to recover,${NC}"
     echo -e "${RED}or manually inspect the failing paths above.${NC}"
 fi
 

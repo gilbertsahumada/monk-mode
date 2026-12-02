@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 /// Tests that verify the full blocking → cleanup roundtrip works correctly.
 /// These tests reproduce the bugs found where cleanup was silently skipped,
@@ -23,16 +23,16 @@ final class CleanupTests: XCTestCase {
         let blockedHosts = originalHosts + blockEntries
 
         // Verify blocking content is present
-        XCTAssertTrue(blockedHosts.contains("MONKMODE"))
+        XCTAssertTrue(blockedHosts.contains("NULLMODE"))
         for site in popularSites {
             XCTAssertTrue(blockedHosts.contains(site), "Blocked hosts should contain \(site)")
         }
 
-        // Simulate cleanup: remove all MONKMODE entries
+        // Simulate cleanup: remove all NULLMODE entries
         let cleanedHosts = HostsGenerator.cleanHostsContent(blockedHosts)
 
         // Verify ALL blocking content is removed
-        XCTAssertFalse(cleanedHosts.contains("MONKMODE"), "Cleaned hosts should not contain MONKMODE marker")
+        XCTAssertFalse(cleanedHosts.contains("NULLMODE"), "Cleaned hosts should not contain NULLMODE marker")
         XCTAssertFalse(cleanedHosts.contains("127.0.0.1 x.com"), "Cleaned hosts should not block x.com")
         XCTAssertFalse(cleanedHosts.contains("127.0.0.1 twitter.com"), "Cleaned hosts should not block twitter.com")
         XCTAssertFalse(cleanedHosts.contains("127.0.0.1 instagram.com"), "Cleaned hosts should not block instagram.com")
@@ -92,16 +92,16 @@ final class CleanupTests: XCTestCase {
         // Simulate what the app does: append anchor lines
         let blockedPfConf = originalPfConf + """
 
-        # MonkMode anchor
-        anchor "com.monkmode"
-        load anchor "com.monkmode" from "/etc/pf.anchors/com.monkmode"
+        # NullMode anchor
+        anchor "com.nullmode"
+        load anchor "com.nullmode" from "/etc/pf.anchors/com.nullmode"
         """
 
         let (cleaned, didChange) = PfConfCleaner.cleanPfConfContent(blockedPfConf)
 
         XCTAssertTrue(didChange, "Should detect changes were needed")
-        XCTAssertFalse(cleaned.contains("MonkMode"), "Should remove MonkMode comment")
-        XCTAssertFalse(cleaned.contains("com.monkmode"), "Should remove all monkmode references")
+        XCTAssertFalse(cleaned.contains("NullMode"), "Should remove NullMode comment")
+        XCTAssertFalse(cleaned.contains("com.nullmode"), "Should remove all nullmode references")
 
         // Apple anchors must be preserved
         XCTAssertTrue(cleaned.contains("com.apple"))
@@ -125,9 +125,9 @@ final class CleanupTests: XCTestCase {
     func testPfConfCleanupIdempotent() {
         let pfConf = """
         anchor "com.apple/*"
-        # MonkMode anchor
-        anchor "com.monkmode"
-        load anchor "com.monkmode" from "/etc/pf.anchors/com.monkmode"
+        # NullMode anchor
+        anchor "com.nullmode"
+        load anchor "com.nullmode" from "/etc/pf.anchors/com.nullmode"
         """
 
         let (cleanedOnce, _) = PfConfCleaner.cleanPfConfContent(pfConf)
@@ -171,7 +171,7 @@ final class CleanupTests: XCTestCase {
         // Even if the hash matches what we saved, cleanup MUST still run
         let cleaned = HostsGenerator.cleanHostsContent(withBlocks)
 
-        XCTAssertFalse(cleaned.contains("MONKMODE"),
+        XCTAssertFalse(cleaned.contains("NULLMODE"),
                        "Cleanup must remove entries regardless of hash state")
         XCTAssertFalse(cleaned.contains("127.0.0.1 x.com"),
                        "x.com must be unblocked after cleanup")
@@ -212,14 +212,14 @@ final class CleanupTests: XCTestCase {
         // --- Block phase ---
         let hostsEntries = HostsGenerator.generateHostsEntries(for: sites)
         let blockedHosts = originalHosts + hostsEntries
-        let blockedPfConf = originalPfConf + "\n# MonkMode anchor\nanchor \"com.monkmode\"\nload anchor \"com.monkmode\" from \"/etc/pf.anchors/com.monkmode\"\n"
+        let blockedPfConf = originalPfConf + "\n# NullMode anchor\nanchor \"com.nullmode\"\nload anchor \"com.nullmode\" from \"/etc/pf.anchors/com.nullmode\"\n"
 
         // Verify blocking is in effect
         for site in sites {
             XCTAssertTrue(blockedHosts.contains(site),
                           "Hosts should block \(site)", file: file, line: line)
         }
-        XCTAssertTrue(blockedPfConf.contains("com.monkmode"),
+        XCTAssertTrue(blockedPfConf.contains("com.nullmode"),
                       "pf.conf should have anchor", file: file, line: line)
 
         // --- Cleanup phase ---
@@ -227,9 +227,9 @@ final class CleanupTests: XCTestCase {
         let (cleanedPfConf, _) = PfConfCleaner.cleanPfConfContent(blockedPfConf)
 
         // Verify all blocking is removed
-        XCTAssertFalse(cleanedHosts.contains("MONKMODE"),
+        XCTAssertFalse(cleanedHosts.contains("NULLMODE"),
                        "Hosts cleanup incomplete", file: file, line: line)
-        XCTAssertFalse(cleanedPfConf.contains("monkmode"),
+        XCTAssertFalse(cleanedPfConf.contains("nullmode"),
                        "pf.conf cleanup incomplete", file: file, line: line)
 
         // Verify no expanded subdomain leaks
@@ -246,5 +246,35 @@ final class CleanupTests: XCTestCase {
                       "localhost entry lost", file: file, line: line)
         XCTAssertTrue(cleanedPfConf.contains("com.apple"),
                       "Apple anchor lost", file: file, line: line)
+    }
+
+    // MARK: - Upgrade from pre-rebrand MonkMode
+
+    func testPfConfCleanerRemovesLegacyMonkModeAnchor() {
+        let pfConf = """
+        scrub-anchor "com.apple/*"
+        anchor "com.apple/*"
+        load anchor "com.apple" from "/etc/pf.anchors/com.apple"
+
+        # MonkMode anchor
+        anchor "com.monkmode"
+        load anchor "com.monkmode" from "/etc/pf.anchors/com.monkmode"
+        """
+        let (cleaned, didChange) = PfConfCleaner.cleanPfConfContent(pfConf)
+        XCTAssertTrue(didChange)
+        XCTAssertFalse(cleaned.lowercased().contains("monkmode"))
+        XCTAssertTrue(cleaned.contains("com.apple"))
+    }
+
+    func testHostsCleanupRemovesLegacyMarker() {
+        let hosts = """
+        127.0.0.1 localhost
+        # MONKMODE START
+        127.0.0.1 x.com # MONKMODE
+        # MONKMODE END
+        """
+        let cleaned = HostsGenerator.cleanHostsContent(hosts, marker: NullModeConstants.legacyMarker)
+        XCTAssertFalse(cleaned.contains("MONKMODE"))
+        XCTAssertTrue(cleaned.contains("localhost"))
     }
 }

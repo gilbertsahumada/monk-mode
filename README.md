@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" height="128" alt="MonkMode logo" />
+  <img src="assets/logo.svg" width="128" height="128" alt="Null Mode logo" />
 </p>
 
-<h1 align="center">MonkMode</h1>
+<h1 align="center">Null Mode</h1>
 
 <p align="center">A native macOS SwiftUI app that blocks distracting websites for a set duration.<br/>Once started, there is <b>no way to undo</b> the blocking until the timer expires — perfect for focused work sessions.</p>
 
@@ -25,14 +25,14 @@ Built with Swift 5.9+ and SwiftUI. Requires macOS 13 (Ventura) or later.
 
 ### Option 1: DMG (Recommended)
 
-1. Download the latest `MonkMode-X.X.X.dmg` from [Releases](https://github.com/gilbertsahumada/monk-mode/releases)
+1. Download the latest `NullMode-X.X.X.dmg` from [Releases](https://github.com/gilbertsahumada/monk-mode/releases)
 2. (Optional) Verify integrity: `shasum -a 256 -c SHA256SUMS`
-3. Mount the DMG and drag `MonkMode.app` to Applications
+3. Mount the DMG and drag `NullMode.app` to Applications
 4. **First launch only** — the app is ad-hoc signed (Phase 3 will swap to Developer ID + notarization). Run this once in Terminal:
    ```bash
-   xattr -cr /Applications/MonkMode.app
+   xattr -cr /Applications/NullMode.app
    ```
-5. Open MonkMode from Applications — no further steps needed
+5. Open Null Mode from Applications — no further steps needed
 
 ### Option 2: Build from Source
 
@@ -44,12 +44,30 @@ make reinstall   # builds DMG, copies to /Applications, strips quarantine, opens
 
 Other useful targets: `make dmg`, `make sbom`, `make release-artifacts`, `make uninstall`.
 
+### Upgrading from MonkMode
+
+Null Mode was previously called **MonkMode**. System identifiers moved with
+the rename (`com.monkmode.*` → `com.nullmode.*`, `/Library/Application
+Support/MonkMode` → `/Library/Application Support/NullMode`,
+`/usr/local/bin/monkmode-enforcer` → `/usr/local/bin/nullmode-enforcer`, hosts
+marker `# MONKMODE` → `# NULLMODE`, pf anchor `com.monkmode` →
+`com.nullmode`).
+
+- A MonkMode lockdown that is still running keeps running: Null Mode reads the
+  old config, shows the countdown, and does not let you start a new block until
+  it expires.
+- Starting the first Null Mode lockdown, the in-app recovery cleanup and
+  `uninstall.sh` all remove any leftover `com.monkmode.*` daemons, the old
+  enforcer binary, the old pf anchor and `# MONKMODE` hosts entries.
+- You can delete `/Applications/MonkMode.app` by hand (or run
+  `sudo ./uninstall.sh --delete-app`).
+
 ## Usage
 
 ```bash
-open /Applications/MonkMode.app
+open /Applications/NullMode.app
 # or, for development:
-make run         # runs .build/debug/MonkMode
+make run         # runs .build/debug/NullMode
 ```
 
 The app opens a native macOS window:
@@ -81,13 +99,13 @@ The app opens a native macOS window:
 ## Architecture
 
 The Package.swift targets map to these source folders (folder names are
-historical; Swift module names are MonkMode/MonkModeCore/MonkModeEnforcer):
+historical; Swift module names are NullMode/NullModeCore/NullModeEnforcer):
 
 ```
 Sources/
-  BlockSitesCore/       # MonkModeCore — Constants, ShellQuote, DomainValidator, HostsGenerator, PfConfCleaner, DaemonPlistBuilder
-  BlockSitesApp/        # MonkMode (SwiftUI app) — UI, view models, privileged executor
-  BlockSitesEnforcer/   # MonkModeEnforcer (LaunchDaemon) — 60 s re-apply + cleanup
+  BlockSitesCore/       # NullModeCore — Constants, ShellQuote, DomainValidator, HostsGenerator, PfConfCleaner, DaemonPlistBuilder
+  BlockSitesApp/        # NullMode (SwiftUI app) — UI, view models, privileged executor
+  BlockSitesEnforcer/   # NullModeEnforcer (LaunchDaemon) — 60 s re-apply + cleanup
 ```
 
 ## Development
@@ -117,7 +135,7 @@ If sites remain blocked after the timer expires, see [TROUBLESHOOTING.md](TROUBL
 
 ## Security
 
-MonkMode runs a LaunchDaemon as root. Security reports are handled privately —
+Null Mode runs a LaunchDaemon as root. Security reports are handled privately —
 please **do not** open a public issue for a vulnerability. See
 [SECURITY.md](SECURITY.md) for the disclosure policy and
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the adversary model,

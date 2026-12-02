@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 final class DomainExpanderTests: XCTestCase {
 

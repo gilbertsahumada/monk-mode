@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* JetBrains Mono — self-hosted under SIL OFL 1.1 (see fonts/jetbrains-mono/OFL.txt) */
+/* JetBrains Mono — self-hosted under SIL OFL 1.1 (see fonts/jetbrains-mono/OFL.txt).
+   Used only for code/commands and domain names. */
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
@@ -17,24 +18,35 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
 
+/* Null Mode v2 — brushed steel, horizon chrome, satin titanium.
+   Same tokens and materials as the native apps (NullMode/Theme.swift). */
 :root {
-  --background: 120 10% 5%;
-  --surface: 120 8% 8%;
-  --foreground: 110 15% 90%;
-  --phosphor: 130 45% 68%;
-  --phosphor-dim: 130 25% 72%;
-  --phosphor-muted: 130 12% 50%;
-  --amber: 38 75% 62%;
-  --danger: 355 55% 62%;
-  --border: 130 12% 22%;
+  --background: #08090b;
+  --surface: #0e1012;
+  --surface-raised: #111315;
+  --tile: #1a1d21;
+  --border: #22252a;
+  --border-strong: #2b2e32;
+  --foreground: #f0f2f4;
+  --text-secondary: #a0a5ab;
+  --text-tertiary: #77818c;
+  --silver: #bec5cc;
+  --mist: #d5dae1;
+  --ink: #0b0d10;
+  --engraved: #232831;
+  --danger: #f4514f;
+
+  --chrome-horizon: linear-gradient(180deg, #ffffff 0%, #e9edf3 40%, #8a94a6 50%, #454c59 53%, #b9c2d0 72%, #ffffff 100%);
+  --titanium: linear-gradient(180deg, #fbfcfe 0%, #dde2e9 45%, #9aa4b5 50%, #c9d1dc 75%, #f4f6f9 100%);
+  --titanium-soft: linear-gradient(180deg, #fbfcfe 0%, #dde2e9 45%, #aeb7c6 52%, #e6eaf1 100%);
+
+  /* Pointer-driven light (set from JS); defaults match the native apps. */
+  --hx: 32%;
+  --hy: 24%;
+  --disc-angle: 210deg;
+
+  color-scheme: dark;
 }
 
 * {
@@ -48,11 +60,93 @@ body,
 }
 
 body {
-  @apply bg-background text-foreground antialiased font-mono;
-  font-feature-settings: 'calt' 0;
+  @apply font-sans text-foreground antialiased;
+  background: radial-gradient(ellipse 900px 700px at 50% 22%, #15181c, var(--background)) fixed, var(--background);
 }
 
 ::selection {
-  background: hsl(var(--phosphor) / 0.35);
-  color: hsl(var(--background));
+  background: var(--silver);
+  color: var(--background);
+}
+
+@layer components {
+  /* SF Pro Expanded on Apple platforms, wide fallback elsewhere. */
+  .font-display {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+    font-stretch: 125%;
+  }
+
+  .chrome-text {
+    background: var(--chrome-horizon);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .engraved {
+    color: var(--engraved);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75), 0 -1px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  /* Brushed steel dial: conic steel + concentric brush lines + moving highlight. */
+  .brushed-disc {
+    border-radius: 9999px;
+    background:
+      radial-gradient(circle at var(--hx) var(--hy), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 36%),
+      repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.07) 0 1px, rgba(0, 0, 0, 0.06) 1px 2px),
+      conic-gradient(from var(--disc-angle), #f4f6f9, #8b95a6 8%, #e8ecf1 17%, #5e6878 27%, #d9dee6 38%, #a3acbb 48%, #f8fafc 58%, #6e7889 69%, #e1e6ec 80%, #9aa4b5 90%, #f4f6f9);
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.9),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.45),
+      0 0 0 6px var(--background),
+      0 0 0 7px var(--border-strong),
+      0 30px 80px rgba(190, 197, 204, 0.16);
+  }
+
+  /* Satin titanium capsule with sweeping sheen. */
+  .titanium {
+    position: relative;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--titanium);
+    color: var(--ink);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 -2px 3px rgba(0, 0, 0, 0.35),
+      0 0 0 1px #000,
+      0 10px 30px rgba(190, 197, 204, 0.18);
+  }
+
+  .titanium-soft {
+    background: var(--titanium-soft);
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #000;
+  }
+
+  .sheen {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+    animation: sheen 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen {
+    animation: none;
+    display: none;
+  }
 }

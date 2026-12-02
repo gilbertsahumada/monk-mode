@@ -1,13 +1,13 @@
 #!/bin/bash
-# MonkMode uninstaller.
+# Null Mode uninstaller (also removes pre-rebrand MonkMode installs).
 #
 # Removes every file, daemon, and system modification the app installs.
 # Safe to re-run. Requires sudo because it touches /etc, /Library/LaunchDaemons,
 # and /usr/local/bin.
 #
 # Usage:
-#   sudo ./uninstall.sh                 # normal uninstall, keeps /Applications/MonkMode.app
-#   sudo ./uninstall.sh --delete-app    # also removes /Applications/MonkMode.app
+#   sudo ./uninstall.sh                 # normal uninstall, keeps /Applications/NullMode.app
+#   sudo ./uninstall.sh --delete-app    # also removes /Applications/NullMode.app
 
 set -u
 DELETE_APP=0
@@ -22,13 +22,16 @@ fi
 
 log() { echo "[uninstall] $*"; }
 
-SUPPORT_DIR="/Library/Application Support/MonkMode"
+SUPPORT_DIR="/Library/Application Support/NullMode"
 LEGACY_SUPPORT_DIRS=(
+  "/Library/Application Support/MonkMode"
   "/Library/Application Support/BlockSites"
   "/Library/Application Support/SelfControl"
 )
 
 DAEMON_LABELS=(
+  com.nullmode.enforcer
+  com.nullmode.cleanup
   com.monkmode.enforcer
   com.monkmode.cleanup
   com.blocksites.enforcer
@@ -38,6 +41,8 @@ DAEMON_LABELS=(
 )
 
 DAEMON_PLISTS=(
+  /Library/LaunchDaemons/com.nullmode.enforcer.plist
+  /Library/LaunchDaemons/com.nullmode.cleanup.plist
   /Library/LaunchDaemons/com.monkmode.enforcer.plist
   /Library/LaunchDaemons/com.monkmode.cleanup.plist
   /Library/LaunchDaemons/com.blocksites.enforcer.plist
@@ -47,6 +52,8 @@ DAEMON_PLISTS=(
 )
 
 ENFORCER_BINARIES=(
+  /usr/local/bin/nullmode-enforcer
+  /usr/local/bin/nullmode
   /usr/local/bin/monkmode-enforcer
   /usr/local/bin/monkmode
   /usr/local/bin/selfcontrol-enforcer
@@ -56,6 +63,7 @@ ENFORCER_BINARIES=(
 )
 
 PF_ANCHORS=(
+  /etc/pf.anchors/com.nullmode
   /etc/pf.anchors/com.monkmode
   /etc/pf.anchors/com.blocksites
   /etc/pf.anchors/com.selfcontrol
@@ -71,7 +79,7 @@ for plist in "${DAEMON_PLISTS[@]}"; do
 done
 
 log "2/6 — cleaning /etc/hosts"
-for marker in "# MONKMODE" "# BLOCKSITES" "# SELFCONTROL"; do
+for marker in "# NULLMODE" "# MONKMODE" "# BLOCKSITES" "# SELFCONTROL"; do
   if grep -q "$marker" /etc/hosts 2>/dev/null; then
     sed -i '' "/$marker/d" /etc/hosts
     log "    stripped '$marker' entries"
@@ -79,11 +87,14 @@ for marker in "# MONKMODE" "# BLOCKSITES" "# SELFCONTROL"; do
 done
 
 log "3/6 — cleaning /etc/pf.conf and pf anchors"
-for anchor_name in "com.monkmode" "com.blocksites" "com.selfcontrol"; do
+for anchor_name in "com.nullmode" "com.monkmode" "com.blocksites" "com.selfcontrol"; do
   if grep -q "\"$anchor_name\"" /etc/pf.conf 2>/dev/null; then
     sed -i '' "/$anchor_name/d" /etc/pf.conf
     log "    stripped '$anchor_name' anchor lines from pf.conf"
   fi
+done
+for comment in "# NullMode anchor" "# MonkMode anchor"; do
+  sed -i '' "/^$comment\$/d" /etc/pf.conf 2>/dev/null || true
 done
 /sbin/pfctl -d >/dev/null 2>&1 || true
 /sbin/pfctl -f /etc/pf.conf >/dev/null 2>&1 || true
@@ -106,12 +117,12 @@ log "6/6 — flushing DNS cache"
 /usr/bin/killall -HUP mDNSResponder >/dev/null 2>&1 || true
 
 if [ "$DELETE_APP" -eq 1 ]; then
-  for app in /Applications/MonkMode.app /Applications/SelfControl.app; do
+  for app in /Applications/NullMode.app /Applications/MonkMode.app /Applications/SelfControl.app; do
     [ -d "$app" ] && rm -rf "$app" && log "    removed $app"
   done
 fi
 
-log "done. MonkMode has been fully uninstalled."
-if [ "$DELETE_APP" -eq 0 ] && [ -d /Applications/MonkMode.app ]; then
-  log "note: /Applications/MonkMode.app was left in place. Pass --delete-app to remove it, or drag it to the Trash manually."
+log "done. Null Mode has been fully uninstalled."
+if [ "$DELETE_APP" -eq 0 ] && [ -d /Applications/NullMode.app ]; then
+  log "note: /Applications/NullMode.app was left in place. Pass --delete-app to remove it, or drag it to the Trash manually."
 fi

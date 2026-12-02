@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 /// Adversarial corpus targeting every primitive that sits between user input
 /// and files written as root. The goal is to guarantee that no entry in this
@@ -129,17 +129,17 @@ final class AdversarialInputTests: XCTestCase {
 
     // MARK: - PfConfCleaner idempotence under adversarial content
 
-    /// A pf.conf file that contains the `com.monkmode` anchor only as a
-    /// substring (e.g. `com.monkmode.evil`) should NOT be touched by the
+    /// A pf.conf file that contains the `com.nullmode` anchor only as a
+    /// substring (e.g. `com.nullmode.evil`) should NOT be touched by the
     /// cleaner.
     func testPfConfCleanupDoesNotFalseMatchSubstring() {
         let content = """
         anchor "com.apple/*"
-        # unrelated comment mentioning com.monkmode should remain
-        anchor "com.monkmode.evil"
+        # unrelated comment mentioning com.nullmode should remain
+        anchor "com.nullmode.evil"
         """
         let (cleaned, _) = PfConfCleaner.cleanPfConfContent(content)
-        XCTAssertTrue(cleaned.contains("com.monkmode.evil"))
+        XCTAssertTrue(cleaned.contains("com.nullmode.evil"))
         XCTAssertTrue(cleaned.contains("com.apple"))
     }
 

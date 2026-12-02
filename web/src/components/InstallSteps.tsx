@@ -1,71 +1,62 @@
+import { SectionTitle } from './Features'
+
 const OWNER = 'gilbertsahumada'
 const REPO = 'monk-mode'
 
 const STEPS = [
   {
-    prompt: 'open MonkMode.dmg',
-    output: 'drag MonkMode.app into /Applications',
+    command: 'open NullMode.dmg',
+    note: 'Drag NullMode.app into Applications.',
   },
   {
-    prompt: 'xattr -cr /Applications/MonkMode.app',
-    output: 'strip quarantine (ad-hoc signed binary) — one time',
+    command: 'xattr -cr /Applications/NullMode.app',
+    note: 'Strip the quarantine flag (ad-hoc signed build). One time only.',
   },
   {
-    prompt: 'open -a MonkMode',
-    output: 'pick targets, set duration, execute lockdown',
+    command: 'open -a NullMode',
+    note: 'Pick targets, set a duration, execute the lockdown.',
   },
+]
+
+const LINKS = [
+  { label: 'Source', href: `https://github.com/${OWNER}/${REPO}` },
+  { label: 'Releases', href: `https://github.com/${OWNER}/${REPO}/releases` },
+  { label: 'Troubleshooting', href: `https://github.com/${OWNER}/${REPO}/blob/main/TROUBLESHOOTING.md` },
 ]
 
 export function InstallSteps() {
   return (
-    <section className="border border-phosphor-muted bg-surface/50 px-6 py-8 sm:px-10">
-      <h2 className="flex items-center gap-2 text-xs text-phosphor-dim">
-        <span>──</span>
-        <span className="tracking-wider">[ INSTALL ]</span>
-        <span className="flex-1 border-t border-phosphor-muted" />
-      </h2>
+    <section className="rounded-3xl border bg-surface/80 px-6 py-8 sm:px-10">
+      <SectionTitle>Install</SectionTitle>
 
-      <div className="mt-6 space-y-3 text-xs sm:text-sm">
+      <ol className="mt-6 space-y-4">
         {STEPS.map((s, i) => (
-          <div key={s.prompt} className="border-l-2 border-phosphor-muted pl-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-phosphor-muted">{String(i + 1).padStart(2, '0')}.</span>
-              <span className="text-phosphor-dim">$</span>
-              <code className="text-phosphor">{s.prompt}</code>
+          <li key={s.command} className="flex gap-4">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center titanium-soft rounded-full text-[11px] font-bold">
+              {i + 1}
+            </span>
+            <div className="min-w-0">
+              <code className="block overflow-x-auto rounded-xl border border-border-strong bg-background px-3 py-2 font-mono text-xs text-foreground sm:text-[13px]">
+                {s.command}
+              </code>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{s.note}</p>
             </div>
-            <p className="mt-1 pl-7 text-[12px] leading-relaxed text-foreground sm:text-[13px]">
-              <span className="text-phosphor-muted">// </span>
-              {s.output}
-            </p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="mt-8 flex flex-wrap gap-5 border-t border-phosphor-muted pt-5 text-xs">
-        <a
-          className="text-phosphor-dim transition-colors hover:text-phosphor"
-          href={`https://github.com/${OWNER}/${REPO}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          [source]
-        </a>
-        <a
-          className="text-phosphor-dim transition-colors hover:text-phosphor"
-          href={`https://github.com/${OWNER}/${REPO}/releases`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          [releases]
-        </a>
-        <a
-          className="text-phosphor-dim transition-colors hover:text-phosphor"
-          href={`https://github.com/${OWNER}/${REPO}/blob/main/TROUBLESHOOTING.md`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          [troubleshooting]
-        </a>
+      <div className="mt-8 flex flex-wrap gap-5 border-t pt-5 text-sm">
+        {LINKS.map((l) => (
+          <a
+            key={l.label}
+            className="text-muted transition-colors hover:text-foreground"
+            href={l.href}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {l.label} ↗
+          </a>
+        ))}
       </div>
     </section>
   )

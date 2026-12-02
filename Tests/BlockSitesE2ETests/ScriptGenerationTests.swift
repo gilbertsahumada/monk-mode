@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 final class ScriptGenerationTests: XCTestCase {
 
@@ -23,17 +23,17 @@ final class ScriptGenerationTests: XCTestCase {
 
     func testHostsEntriesHaveStartAndEndMarkers() {
         let entries = HostsGenerator.generateHostsEntries(for: ["example.com"])
-        XCTAssertTrue(entries.contains("# MONKMODE START"))
-        XCTAssertTrue(entries.contains("# MONKMODE END"))
+        XCTAssertTrue(entries.contains("# NULLMODE START"))
+        XCTAssertTrue(entries.contains("# NULLMODE END"))
     }
 
     func testCleanHostsContentRemovesAllMarkedLines() {
         let content = """
         127.0.0.1 localhost
-        # MONKMODE START
-        127.0.0.1 example.com # MONKMODE
-        127.0.0.1 www.example.com # MONKMODE
-        # MONKMODE END
+        # NULLMODE START
+        127.0.0.1 example.com # NULLMODE
+        127.0.0.1 www.example.com # NULLMODE
+        # NULLMODE END
         ::1 localhost
         """
         let cleaned = HostsGenerator.cleanHostsContent(content)
@@ -47,9 +47,9 @@ final class ScriptGenerationTests: XCTestCase {
         127.0.0.1 localhost
         ::1 localhost
         255.255.255.255 broadcasthost
-        # MONKMODE START
-        127.0.0.1 example.com # MONKMODE
-        # MONKMODE END
+        # NULLMODE START
+        127.0.0.1 example.com # NULLMODE
+        # NULLMODE END
         """
         let cleaned = HostsGenerator.cleanHostsContent(content)
         XCTAssertTrue(cleaned.contains("255.255.255.255 broadcasthost"))

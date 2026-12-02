@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
+import { MetalDial } from './MetalDial'
 
 const OWNER = 'gilbertsahumada'
 const REPO = 'monk-mode'
 const API_URL = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`
 const FALLBACK_VERSION = 'v1.0.0'
 const FALLBACK_DMG = `https://github.com/${OWNER}/${REPO}/releases/latest`
-
-const BANNER = ` ███   ███  ██████  ███    ██ ██   ██ ███   ███  ██████  ██████  ███████
- ████ ████ ██    ██ ████   ██ ██  ██  ████ ████ ██    ██ ██   ██ ██
- ██ ███ ██ ██    ██ ██ ██  ██ █████   ██ ███ ██ ██    ██ ██   ██ █████
- ██  █  ██ ██    ██ ██  ██ ██ ██  ██  ██  █  ██ ██    ██ ██   ██ ██
- ██     ██  ██████  ██   ████ ██   ██ ██     ██  ██████  ██████  ███████`
 
 type ReleaseState = {
   version: string
@@ -51,53 +46,52 @@ export function Hero() {
   }, [])
 
   return (
-    <section className="border border-phosphor-muted bg-surface/60 px-6 py-8 sm:px-10 sm:py-10">
-      <div className="flex items-center gap-1 text-xs text-phosphor-dim">
-        <span>user@mac:~$</span>
-        <span className="text-phosphor">monkmode --install</span>
-        <span className="inline-block h-3 w-2 animate-blink bg-phosphor" />
+    <section className="rounded-3xl border bg-surface/80 px-6 py-8 sm:px-10 sm:py-10">
+      <div className="flex items-center justify-between">
+        <span aria-label="Null Mode" className="chrome-text font-display text-[15px] font-bold tracking-[0.22em]">
+          NULL MODE
+        </span>
+        <span className="inline-flex h-7 items-center rounded-full border border-border-strong px-3 text-[10px] font-extrabold tracking-[0.15em] text-muted">
+          macOS 13+
+        </span>
       </div>
 
-      <pre
-        aria-label="MONKMODE"
-        className="mt-6 overflow-x-auto text-[6px] leading-[7px] sm:text-[9px] sm:leading-[10px]"
-        style={{
-          background:
-            'linear-gradient(180deg, hsl(120 40% 82%) 0%, hsl(130 55% 70%) 40%, hsl(150 45% 58%) 80%, hsl(160 40% 42%) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-        }}
-      >
-        {BANNER}
-      </pre>
+      <div className="mt-10 grid items-center gap-10 sm:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-sm text-muted">Strict website blocker for macOS</p>
+          <h1 className="font-display mt-2 text-3xl font-semibold leading-tight text-foreground sm:text-[34px]">
+            Everything can wait.
+          </h1>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+            Pick the sites, set a timer, hold to lock it in. Once a lockdown starts there is no pause and no
+            override — until the timer runs out.
+          </p>
+        </div>
+        <div className="flex justify-center">
+          <MetalDial size={240} />
+        </div>
+      </div>
 
-      <p className="mt-6 max-w-xl text-sm leading-relaxed text-foreground">
-        <span className="text-phosphor-muted">// </span>
-        strict macOS website blocker for deep work. once the timer starts there
-        is no abort — until it expires.
-      </p>
-
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
         <a
           href={release.downloadUrl}
           target="_blank"
           rel="noreferrer"
-          className="group inline-flex items-center gap-2 bg-phosphor px-5 py-3 text-sm font-bold text-background transition-colors hover:bg-phosphor-dim"
+          className="titanium inline-flex h-14 items-center justify-center px-8 text-[15px] font-bold transition-transform active:scale-[0.98] sm:min-w-[260px]"
         >
-          <span>{'>>'}</span>
-          <span>DOWNLOAD.dmg</span>
-          <span>{'<<'}</span>
+          <span className="sheen" aria-hidden />
+          <span className="relative">Download for macOS</span>
         </a>
-        <div className="inline-flex items-center gap-2 border border-phosphor-muted px-3 py-3 text-xs text-phosphor-dim">
-          <span className="inline-block h-2 w-2 bg-phosphor" />
-          {release.loading ? 'checking release...' : `latest: ${release.version}`}
+        <div className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-border-strong px-5 text-xs text-muted">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-foreground shadow-[0_0_8px_#F0F2F4]" />
+          {release.loading ? 'Checking latest release…' : `Latest: ${release.version}`}
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-[11px] text-phosphor-muted">
-        <span>// macOS 13+</span>
-        <span>// native SwiftUI</span>
-        <span>// zero telemetry</span>
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-steel">
+        <span>Native SwiftUI</span>
+        <span>Zero telemetry</span>
+        <span>Open source</span>
       </div>
     </section>
   )

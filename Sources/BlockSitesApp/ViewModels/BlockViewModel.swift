@@ -1,6 +1,6 @@
 import Foundation
 import Combine
-import MonkModeCore
+import NullModeCore
 
 class BlockViewModel: ObservableObject {
     // MARK: - Setup State
@@ -9,8 +9,10 @@ class BlockViewModel: ObservableObject {
     @Published var customDomains: [String] = []
     @Published var pendingDomainInput: String = ""
     @Published var pendingDomainError: String?
-    @Published var hours: Int = 0
-    @Published var minutes: Int = 30
+    @Published var hours: Int = 1
+    @Published var minutes: Int = 0
+    /// True when the user picked the "Custom" duration chip instead of a preset.
+    @Published var durationIsCustom: Bool = false
 
     // MARK: - Active Block State
 
@@ -110,7 +112,12 @@ class BlockViewModel: ObservableObject {
     // MARK: - Check Existing Block + Recovery
 
     func checkExistingBlock() {
-        let configPath = MonkModeConstants.configFilePath
+        // A block started by a pre-rebrand MonkMode build keeps its config
+        // under the legacy support dir until its own enforcer cleans up.
+        // Honour it so the user cannot start a new block (whose install
+        // script sweeps legacy daemons) while the old one is still running.
+        let configPath = [NullModeConstants.configFilePath, NullModeConstants.legacyConfigFilePath]
+            .first { FileManager.default.fileExists(atPath: $0) } ?? NullModeConstants.configFilePath
         guard FileManager.default.fileExists(atPath: configPath),
               let data = try? Data(contentsOf: URL(fileURLWithPath: configPath)),
               let savedConfig = try? JSONDecoder().decode(BlockConfiguration.self, from: data) else {
@@ -161,19 +168,19 @@ class BlockViewModel: ObservableObject {
         }
     }
 
-    /// Returns true if /etc/hosts still contains MonkMode markers without an active block.
+    /// Returns true if /etc/hosts still contains NullMode markers without an active block.
     /// This indicates the enforcer daemon failed to clean up on expiry.
     private func detectStaleBlock() -> Bool {
-        guard let hosts = try? String(contentsOfFile: MonkModeConstants.hostsPath, encoding: .utf8) else {
+        guard let hosts = try? String(contentsOfFile: NullModeConstants.hostsPath, encoding: .utf8) else {
             return false
         }
-        return hosts.contains(MonkModeConstants.marker)
+        return hosts.contains(NullModeConstants.marker) || hosts.contains(NullModeConstants.legacyMarker)
     }
 
     /// Full uninstall: runs the bundled `uninstall.sh` via privileged
-    /// execution. Removes every system modification MonkMode installs
+    /// execution. Removes every system modification NullMode installs
     /// (daemons, enforcer binary, support dir, hosts entries, pf anchor).
-    /// Leaves /Applications/MonkMode.app in place — user drags to Trash.
+    /// Leaves /Applications/NullMode.app in place — user drags to Trash.
     func runUninstall() {
         let scriptPath = Bundle.main.url(forResource: "uninstall", withExtension: "sh")?.path
             ?? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/uninstall.sh").path
@@ -197,7 +204,7 @@ class BlockViewModel: ObservableObject {
                     self.config = nil
                     self.needsRecoveryCleanup = false
                     self.isWaitingForDaemonCleanup = false
-                    self.errorMessage = "MonkMode was uninstalled. Drag the app to the Trash to complete."
+                    self.errorMessage = "NullMode was uninstalled. Drag the app to the Trash to complete."
                 }
             } catch let error as PrivilegedExecutor.ExecutionError {
                 await MainActor.run {
@@ -320,10 +327,10 @@ class BlockViewModel: ObservableObject {
         let blockConfig = BlockConfiguration(sites: sites, startTime: startTime, endTime: endTime)
         let configData = try JSONEncoder().encode(blockConfig)
         guard let configJSON = String(data: configData, encoding: .utf8) else {
-            throw NSError(domain: "MonkMode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to encode config"])
+            throw NSError(domain: "NullMode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to encode config"])
         }
 
-        let hostsEntries = HostsGenerator.generateHostsEntries(for: sites, marker: MonkModeConstants.marker)
+        let hostsEntries = HostsGenerator.generateHostsEntries(for: sites, marker: NullModeConstants.marker)
 
         let firewallData = await FirewallManager.generateFirewallDataAsync(for: sites)
         let pfRules = firewallData.rules
@@ -347,7 +354,7 @@ class BlockViewModel: ObservableObject {
         let bundleURL = Bundle.main.bundleURL
 
         // Case 1 — running from an .app bundle. `bundleURL` is the .app dir.
-        let appBundled = bundleURL.appendingPathComponent("Contents/MacOS/MonkModeEnforcer").path
+        let appBundled = bundleURL.appendingPathComponent("Contents/MacOS/NullModeEnforcer").path
         if FileManager.default.fileExists(atPath: appBundled) {
             return appBundled
         }
@@ -359,12 +366,12 @@ class BlockViewModel: ObservableObject {
         // walked up one level too far and caused the system to fall through to
         // the installed-binary branch below — triggering
         // `install: <path> and <path> are the same file` when reinstalling.
-        let sibling = bundleURL.appendingPathComponent("MonkModeEnforcer").path
+        let sibling = bundleURL.appendingPathComponent("NullModeEnforcer").path
         if FileManager.default.fileExists(atPath: sibling) {
             return sibling
         }
 
-        // NOTE: the install target `/usr/local/bin/monkmode-enforcer` is
+        // NOTE: the install target `/usr/local/bin/nullmode-enforcer` is
         // intentionally NOT a fallback source — returning it here caused
         // `install` to copy a file onto itself (exit 64).
         // Legacy install paths from earlier names — keep as last-resort fallbacks so
@@ -380,15 +387,45 @@ class BlockViewModel: ObservableObject {
         return nil
     }
 
+    /// Bash fragment that removes everything a pre-rebrand MonkMode install
+    /// left behind (daemons, binary, pf anchor, hosts entries, support dir).
+    /// Only ever runs when no block is active — `checkExistingBlock()` also
+    /// reads the legacy config, so an in-flight legacy block keeps the app
+    /// on the countdown screen and this sweep is never reached.
+    private func legacyCleanupFragment() throws -> String {
+        let q = ShellQuote.posixSingleQuote
+        let legacyMarker = try ShellQuote.sedBRE(NullModeConstants.legacyMarker)
+        let legacyAnchorComment = try ShellQuote.sedBRE(NullModeConstants.legacyAnchorComment)
+        let legacyAnchorPattern = try ShellQuote.sedBRE("anchor \"\(NullModeConstants.legacyPfAnchorName)\"")
+        let legacyEnforcerPlist = try q(NullModeConstants.legacyEnforcerDaemonPlistPath)
+        let legacyCleanupPlist = try q(NullModeConstants.legacyCleanupDaemonPlistPath)
+        let legacyBinary = try q(NullModeConstants.legacyEnforcerInstallPath)
+        let legacyAnchor = try q(NullModeConstants.legacyPfAnchorPath)
+        let legacySupport = try q(NullModeConstants.legacySupportDir)
+        let hostsPath = try q(NullModeConstants.hostsPath)
+        let pfConfPath = try q(NullModeConstants.pfConfPath)
+        return """
+        # --- legacy MonkMode sweep ---
+        /bin/launchctl unload -w \(legacyEnforcerPlist) 2>/dev/null || true
+        /bin/launchctl unload -w \(legacyCleanupPlist) 2>/dev/null || true
+        rm -f \(legacyEnforcerPlist) \(legacyCleanupPlist) \(legacyBinary) \(legacyAnchor)
+        rm -rf \(legacySupport)
+        sed -i '' '/\(legacyMarker)/d' \(hostsPath) || true
+        sed -i '' '/\(legacyAnchorComment)/d' \(pfConfPath) || true
+        sed -i '' '/\(legacyAnchorPattern)/d' \(pfConfPath) || true
+        # --- end legacy sweep ---
+        """
+    }
+
     private func buildScriptContent(configJSON: String, hostsEntries: String, pfRules: String, ipCacheJSON: String, endTime: Date) throws -> String {
-        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("monkmode-\(UUID().uuidString)")
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("nullmode-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
         let tempConfig = tempDir.appendingPathComponent("config.json")
         let tempPfRules = tempDir.appendingPathComponent("pf_rules")
         let tempIPCache = tempDir.appendingPathComponent("ip_cache.json")
-        let tempEnforcerPlist = tempDir.appendingPathComponent("com.monkmode.enforcer.plist")
-        let tempCleanupPlist = tempDir.appendingPathComponent("com.monkmode.cleanup.plist")
+        let tempEnforcerPlist = tempDir.appendingPathComponent("com.nullmode.enforcer.plist")
+        let tempCleanupPlist = tempDir.appendingPathComponent("com.nullmode.cleanup.plist")
         let tempHostsEntries = tempDir.appendingPathComponent("hosts_entries")
 
         try configJSON.write(to: tempConfig, atomically: true, encoding: .utf8)
@@ -399,7 +436,7 @@ class BlockViewModel: ObservableObject {
         try hostsEntries.write(to: tempHostsEntries, atomically: true, encoding: .utf8)
 
         guard let enforcerSrc = enforcerBinarySourcePath() else {
-            throw NSError(domain: "MonkMode", code: 2, userInfo: [NSLocalizedDescriptionKey: "MonkModeEnforcer binary not found in app bundle"])
+            throw NSError(domain: "NullMode", code: 2, userInfo: [NSLocalizedDescriptionKey: "NullModeEnforcer binary not found in app bundle"])
         }
 
         // Every interpolated value MUST go through ShellQuote. The helper
@@ -407,18 +444,18 @@ class BlockViewModel: ObservableObject {
         // safe to drop into bash. Violating this invariant can execute
         // arbitrary commands as root — see #15.
         let q = ShellQuote.posixSingleQuote
-        let marker = try ShellQuote.sedBRE(MonkModeConstants.marker)
-        let supportDir = try q(MonkModeConstants.supportDir)
-        let pfAnchorPath = try q(MonkModeConstants.pfAnchorPath)
-        let enforcerDaemonPath = try q(MonkModeConstants.enforcerDaemonPlistPath)
-        let cleanupDaemonPath = try q(MonkModeConstants.cleanupDaemonPlistPath)
-        let enforcerBinaryDest = try q(MonkModeConstants.enforcerInstallPath)
-        let hostsPath = try q(MonkModeConstants.hostsPath)
-        let pfConfPath = try q(MonkModeConstants.pfConfPath)
-        let installLog = try q(MonkModeConstants.installLogPath)
-        let supportConfig = try q("\(MonkModeConstants.supportDir)/config.json")
-        let supportIPCache = try q("\(MonkModeConstants.supportDir)/ip_cache.json")
-        let supportHostsBackup = try q("\(MonkModeConstants.supportDir)/hosts.backup")
+        let marker = try ShellQuote.sedBRE(NullModeConstants.marker)
+        let supportDir = try q(NullModeConstants.supportDir)
+        let pfAnchorPath = try q(NullModeConstants.pfAnchorPath)
+        let enforcerDaemonPath = try q(NullModeConstants.enforcerDaemonPlistPath)
+        let cleanupDaemonPath = try q(NullModeConstants.cleanupDaemonPlistPath)
+        let enforcerBinaryDest = try q(NullModeConstants.enforcerInstallPath)
+        let hostsPath = try q(NullModeConstants.hostsPath)
+        let pfConfPath = try q(NullModeConstants.pfConfPath)
+        let installLog = try q(NullModeConstants.installLogPath)
+        let supportConfig = try q("\(NullModeConstants.supportDir)/config.json")
+        let supportIPCache = try q("\(NullModeConstants.supportDir)/ip_cache.json")
+        let supportHostsBackup = try q("\(NullModeConstants.supportDir)/hosts.backup")
         let enforcerSrcQ = try q(enforcerSrc)
         let tempConfigQ = try q(tempConfig.path)
         let tempPfRulesQ = try q(tempPfRules.path)
@@ -431,8 +468,8 @@ class BlockViewModel: ObservableObject {
         // The pf.conf anchor block goes into an `fi` grep check and a printf.
         // Build its two canonical forms here so the script body only does a
         // literal substitution on a pre-validated string.
-        let anchorDecl = "anchor \"\(MonkModeConstants.pfAnchorName)\""
-        let loadDecl = "load anchor \"\(MonkModeConstants.pfAnchorName)\" from \"\(MonkModeConstants.pfAnchorPath)\""
+        let anchorDecl = "anchor \"\(NullModeConstants.pfAnchorName)\""
+        let loadDecl = "load anchor \"\(NullModeConstants.pfAnchorName)\" from \"\(NullModeConstants.pfAnchorPath)\""
         let anchorGrep = try q(anchorDecl)
 
         let script = """
@@ -447,6 +484,8 @@ class BlockViewModel: ObservableObject {
         exec > >(tee -a "$LOG") 2>&1
         echo "[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] install: starting"
         trap 'ec=$?; echo "[$(date -u '\"'\"'+%Y-%m-%dT%H:%M:%SZ'\"'\"')] install: exit=$ec"; exit $ec' EXIT
+
+        \(try legacyCleanupFragment())
 
         if [ "$(readlink -f \(enforcerSrcQ) 2>/dev/null || echo \(enforcerSrcQ))" != "$(readlink -f \(enforcerBinaryDest) 2>/dev/null || echo \(enforcerBinaryDest))" ]; then
           install -m 0755 \(enforcerSrcQ) \(enforcerBinaryDest)
@@ -470,7 +509,7 @@ class BlockViewModel: ObservableObject {
         /usr/bin/dscacheutil -flushcache
         /usr/bin/killall -HUP mDNSResponder 2>/dev/null || true
         if ! grep -qF \(anchorGrep) \(pfConfPath); then
-          printf '\\n# MonkMode anchor\\n%s\\n%s\\n' \(try q(anchorDecl)) \(try q(loadDecl)) >> \(pfConfPath)
+          printf '\\n# NullMode anchor\\n%s\\n%s\\n' \(try q(anchorDecl)) \(try q(loadDecl)) >> \(pfConfPath)
         fi
         /sbin/pfctl -e 2>/dev/null || true
         /sbin/pfctl -f \(pfConfPath) 2>/dev/null || true
@@ -489,20 +528,20 @@ class BlockViewModel: ObservableObject {
 
     private func buildRecoveryCleanupScript() throws -> String {
         let q = ShellQuote.posixSingleQuote
-        let marker = try ShellQuote.sedBRE(MonkModeConstants.marker)
-        let anchorPattern = try ShellQuote.sedBRE("anchor \"\(MonkModeConstants.pfAnchorName)\"")
-        let loadAnchorPattern = try ShellQuote.sedBRE("load anchor \"\(MonkModeConstants.pfAnchorName)\"")
-        let hostsPath = try q(MonkModeConstants.hostsPath)
-        let pfConfPath = try q(MonkModeConstants.pfConfPath)
-        let pfAnchorPath = try q(MonkModeConstants.pfAnchorPath)
-        let supportDir = try q(MonkModeConstants.supportDir)
-        let enforcerDaemonPath = try q(MonkModeConstants.enforcerDaemonPlistPath)
-        let cleanupDaemonPath = try q(MonkModeConstants.cleanupDaemonPlistPath)
-        let installLog = try q(MonkModeConstants.installLogPath)
-        let configPath = try q("\(MonkModeConstants.supportDir)/config.json")
-        let ipCachePath = try q("\(MonkModeConstants.supportDir)/ip_cache.json")
-        let hostsBackupPath = try q("\(MonkModeConstants.supportDir)/hosts.backup")
-        let statePath = try q("\(MonkModeConstants.supportDir)/enforcer_state.json")
+        let marker = try ShellQuote.sedBRE(NullModeConstants.marker)
+        let anchorPattern = try ShellQuote.sedBRE("anchor \"\(NullModeConstants.pfAnchorName)\"")
+        let loadAnchorPattern = try ShellQuote.sedBRE("load anchor \"\(NullModeConstants.pfAnchorName)\"")
+        let hostsPath = try q(NullModeConstants.hostsPath)
+        let pfConfPath = try q(NullModeConstants.pfConfPath)
+        let pfAnchorPath = try q(NullModeConstants.pfAnchorPath)
+        let supportDir = try q(NullModeConstants.supportDir)
+        let enforcerDaemonPath = try q(NullModeConstants.enforcerDaemonPlistPath)
+        let cleanupDaemonPath = try q(NullModeConstants.cleanupDaemonPlistPath)
+        let installLog = try q(NullModeConstants.installLogPath)
+        let configPath = try q("\(NullModeConstants.supportDir)/config.json")
+        let ipCachePath = try q("\(NullModeConstants.supportDir)/ip_cache.json")
+        let hostsBackupPath = try q("\(NullModeConstants.supportDir)/hosts.backup")
+        let statePath = try q("\(NullModeConstants.supportDir)/enforcer_state.json")
 
         return """
         #!/bin/bash
@@ -512,11 +551,13 @@ class BlockViewModel: ObservableObject {
         exec > >(tee -a "$LOG") 2>&1
         echo "[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] recovery: starting"
 
+        \(try legacyCleanupFragment())
+
         sed -i '' '/\(marker)/d' \(hostsPath)
         /usr/bin/dscacheutil -flushcache
         /usr/bin/killall -HUP mDNSResponder 2>/dev/null || true
 
-        sed -i '' '/# MonkMode anchor/d' \(pfConfPath)
+        sed -i '' '/# NullMode anchor/d' \(pfConfPath)
         sed -i '' '/\(anchorPattern)/d' \(pfConfPath)
         sed -i '' '/\(loadAnchorPattern)/d' \(pfConfPath)
         /sbin/pfctl -d 2>/dev/null || true

@@ -1,5 +1,5 @@
 import Foundation
-import MonkModeCore
+import NullModeCore
 
 enum PrivilegedExecutor {
     enum ExecutionError: LocalizedError {
@@ -29,7 +29,7 @@ enum PrivilegedExecutor {
     /// arbitrary AppleScript or shell code as root.
     static func run(_ shellScript: String) throws {
         let tempDir = FileManager.default.temporaryDirectory
-        let scriptPath = tempDir.appendingPathComponent("monkmode_script_\(UUID().uuidString).sh")
+        let scriptPath = tempDir.appendingPathComponent("nullmode_script_\(UUID().uuidString).sh")
         try shellScript.write(to: scriptPath, atomically: true, encoding: .utf8)
 
         defer {
@@ -56,20 +56,37 @@ enum PrivilegedExecutor {
 
         let source = "do shell script \"\(appleScriptLiteral)\" with administrator privileges"
 
-        guard let script = NSAppleScript(source: source) else {
+        // Run the AppleScript in a separate `osascript` process rather than
+        // in-process with NSAppleScript. Callers invoke this from a Swift
+        // concurrency task (a background thread); NSAppleScript there blocks
+        // forever in AESend waiting for the auth reply, leaving the UI stuck
+        // on "Starting…" even though the script already ran as root.
+        // `osascript` is safe from any thread. The source is passed as a
+        // single argv element — no shell is involved at this layer.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", source]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        let stderr = Pipe()
+        process.standardError = stderr
+
+        do {
+            try process.run()
+        } catch {
             throw ExecutionError.scriptCreationFailed
         }
+        let errData = stderr.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
 
-        var errorDict: NSDictionary?
-        script.executeAndReturnError(&errorDict)
-
-        if let error = errorDict {
-            let errorNumber = error[NSAppleScript.errorNumber] as? Int ?? 0
-            if errorNumber == -128 {
-                throw ExecutionError.userCancelled
-            }
-            let message = error[NSAppleScript.errorMessage] as? String ?? "Unknown error"
-            throw ExecutionError.executionFailed(message)
+        guard process.terminationStatus != 0 else { return }
+        let message = String(data: errData, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // osascript reports the AppleScript error number as "(-128)" when
+        // the user clicks Cancel in the password dialog.
+        if message.contains("(-128)") {
+            throw ExecutionError.userCancelled
         }
+        throw ExecutionError.executionFailed(message.isEmpty ? "Unknown error" : message)
     }
 }

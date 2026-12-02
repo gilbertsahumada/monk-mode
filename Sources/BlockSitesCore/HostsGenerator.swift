@@ -8,7 +8,7 @@ public enum HostsGenerator {
     ///
     /// Also adds DNS-over-HTTPS provider domains so browsers are forced to
     /// use the system resolver, which honours `/etc/hosts`.
-    public static func generateHostsEntries(for sites: [String], marker: String = "# MONKMODE") -> String {
+    public static func generateHostsEntries(for sites: [String], marker: String = "# NULLMODE") -> String {
         var blockEntries = "\n\(marker) START\n"
         for site in sites {
             let domains = DomainExpander.expandDomains(for: site)
@@ -28,7 +28,7 @@ public enum HostsGenerator {
     }
 
     /// Removes all lines containing the marker from the given hosts content.
-    public static func cleanHostsContent(_ content: String, marker: String = "# MONKMODE") -> String {
+    public static func cleanHostsContent(_ content: String, marker: String = "# NULLMODE") -> String {
         let lines = content.components(separatedBy: .newlines)
         return lines.filter { !$0.contains(marker) }.joined(separator: "\n")
     }

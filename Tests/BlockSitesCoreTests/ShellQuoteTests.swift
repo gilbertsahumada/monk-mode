@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 final class ShellQuoteTests: XCTestCase {
 
@@ -15,8 +15,8 @@ final class ShellQuoteTests: XCTestCase {
 
     func testPosixQuote_pathWithSpaces() throws {
         XCTAssertEqual(
-            try ShellQuote.posixSingleQuote("/Applications/Monk Mode.app"),
-            "'/Applications/Monk Mode.app'"
+            try ShellQuote.posixSingleQuote("/Applications/Null Mode.app"),
+            "'/Applications/Null Mode.app'"
         )
     }
 

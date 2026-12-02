@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// Loads a brand SVG from the app bundle and renders it tinted with the
-/// current phosphor color. Falls back to an SF Symbol when the SVG cannot
+/// current foreground color. Falls back to an SF Symbol when the SVG cannot
 /// be loaded (debug builds that do not ship the BrandIcons resource dir).
 struct BrandIcon: View {
     let brand: String

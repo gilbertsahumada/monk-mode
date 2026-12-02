@@ -1,8 +1,8 @@
-# MonkMode Threat Model
+# NullMode Threat Model
 
 Last reviewed: 2026-04-23. Maintainer: @gilbertsahumada.
 
-This document describes the assets MonkMode protects, the adversaries it
+This document describes the assets NullMode protects, the adversaries it
 considers, the trust boundaries in its architecture, and the mitigations
 currently in place. It is a living document: any pull request that changes
 privileges, file layout, the privileged-script pipeline, or the release
@@ -32,7 +32,7 @@ process must update the relevant section.
 Out of scope:
 
 - Physical access to the Mac (the user can boot into recovery and edit files
-  directly — MonkMode does not claim to survive offline tampering).
+  directly — NullMode does not claim to survive offline tampering).
 - Pre-existing root compromise on the target Mac (we cannot protect files we
   write if the attacker already has the capability to modify them).
 
@@ -41,30 +41,30 @@ Out of scope:
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ User-space (unprivileged)                                    │
-│  - SwiftUI app (MonkMode.app)                                │
+│  - SwiftUI app (NullMode.app)                                │
 │  - BlockViewModel: builds privileged scripts (#15 invariant) │
 │  - PrivilegedExecutor: passes scripts to NSAppleScript (#16) │
 ├─────────────── NSAppleScript administrator privileges ───────┤
 │ Root execution context                                       │
 │  - bash -c <generated script>                                │
 │  - writes /etc/hosts, /etc/pf.conf, /etc/pf.anchors          │
-│  - writes /Library/Application Support/MonkMode (mode 0600)  │
-│  - writes /Library/LaunchDaemons/com.monkmode.*.plist        │
-│  - installs /usr/local/bin/monkmode-enforcer                 │
+│  - writes /Library/Application Support/NullMode (mode 0600)  │
+│  - writes /Library/LaunchDaemons/com.nullmode.*.plist        │
+│  - installs /usr/local/bin/nullmode-enforcer                 │
 ├─────────────── LaunchDaemon runtime ─────────────────────────┤
 │ Root, detached, runs every 60s + one-shot at endTime         │
-│  - MonkModeEnforcer re-applies or tears down the block       │
+│  - NullModeEnforcer re-applies or tears down the block       │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Every crossing is enforced by an explicit mechanism:
 
 - **User-space → root (NSAppleScript):** the AppleScript password dialog.
-  MonkMode never stores the password.
+  NullMode never stores the password.
 - **Generated script → root bash:** every value interpolated into the
   script must pass through `ShellQuote` (see #15 invariant below).
 - **LaunchDaemon → root bash:** plist `ProgramArguments` points at a single
-  binary we own at `/usr/local/bin/monkmode-enforcer`.
+  binary we own at `/usr/local/bin/nullmode-enforcer`.
 
 ### The #15 invariant
 
@@ -91,7 +91,7 @@ ticks. We do not attempt to be tamper-proof against the user's own root.
 
 ### Against A2 (another unprivileged user on the same Mac)
 
-- `/Library/Application Support/MonkMode/` config files are created with
+- `/Library/Application Support/NullMode/` config files are created with
   mode `0600` and owned by root (see #24 for the permissions audit task).
 - The privileged script validates inputs (#17 `DomainValidator`) before
   writing them, so one user cannot craft input that leaks via the log.
@@ -162,7 +162,7 @@ deferred to a later phase:
    Landing page only, no data or privilege.
 4. **Enforcer log is not redacted by default (#25).** Domain names the
    user chose to block are written to `/Library/Application Support/
-   MonkMode/enforcer.log`. Not world-readable once #24 closes.
+   NullMode/enforcer.log`. Not world-readable once #24 closes.
 
 ## 6. Change control
 

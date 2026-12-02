@@ -1,6 +1,6 @@
 # Security Policy
 
-MonkMode requests root privileges on the user's Mac to modify `/etc/hosts`,
+NullMode requests root privileges on the user's Mac to modify `/etc/hosts`,
 `/etc/pf.conf`, and `/Library/LaunchDaemons`. A defect in the application or
 the release pipeline can therefore escalate to root code execution on user
 machines. We take reports seriously.
@@ -26,7 +26,7 @@ use one of the private channels below:
    on this repository. GitHub routes the report directly to the maintainers
    with no intermediate party.
 2. **Email** — `gilbertsahumada@gmail.com`. Use subject line
-   `[MonkMode security] <short description>`. If you want an encrypted
+   `[NullMode security] <short description>`. If you want an encrypted
    channel, include your PGP key in the message and the maintainer will
    reply in kind.
 
@@ -73,7 +73,7 @@ credited unless they request otherwise.
 
 ## Logging and data
 
-MonkMode writes three files under `/Library/Application Support/MonkMode/`:
+NullMode writes three files under `/Library/Application Support/NullMode/`:
 
 | File | Mode | Content | Redaction |
 |------|------|---------|-----------|
@@ -88,7 +88,7 @@ crash reporting, no remote update beacon. If a future release needs any
 network activity beyond the one-time DoH-blocklist refresh (#26), it
 will be documented here and gated behind an opt-in.
 
-Run the enforcer with `MONKMODE_LOG_VERBOSE=1` in its environment to
+Run the enforcer with `NULLMODE_LOG_VERBOSE=1` in its environment to
 disable redaction when debugging.
 
 ## Out of scope
@@ -96,12 +96,12 @@ disable redaction when debugging.
 The following are documented trade-offs, not vulnerabilities:
 
 - The user can physically remove the Mac's hard drive and edit `/etc/hosts`
-  from another boot. MonkMode does not claim to survive physical access.
+  from another boot. NullMode does not claim to survive physical access.
 - Users with existing root access can of course defeat the block. The
   threat model is a user committing to a block while retaining normal
   account-level privileges.
 - An attacker who already has root on the target Mac can tamper with
-  any file MonkMode writes. We are not a defense against pre-existing
+  any file NullMode writes. We are not a defense against pre-existing
   root compromise.
 
 ## Living documents

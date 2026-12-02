@@ -7,22 +7,24 @@ struct DomainChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(domain)
-                .font(Theme.monoSM.weight(.semibold))
-                .foregroundColor(Theme.phosphor)
+                .font(Theme.domain)
+                .foregroundColor(Theme.foreground)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Button(action: onRemove) {
-                Text("×")
-                    .font(Theme.mono(14, weight: .bold))
-                    .foregroundColor(Theme.phosphorDim)
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(Theme.textSecondary)
                     .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Remove \(domain)")
         }
-        .padding(.horizontal, 8)
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
         .padding(.vertical, 4)
-        .background(Theme.phosphor.opacity(0.1))
-        .overlay(Rectangle().stroke(Theme.phosphor, lineWidth: 1))
+        .background(Capsule().fill(Theme.surface))
+        .overlay(Capsule().stroke(Theme.borderStrong, lineWidth: 1))
     }
 }

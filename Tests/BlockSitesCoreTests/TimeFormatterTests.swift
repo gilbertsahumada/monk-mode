@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 final class TimeFormatterTests: XCTestCase {
 
@@ -66,5 +66,11 @@ final class TimeFormatterTests: XCTestCase {
     func testFormatDurationShortLargeValue() {
         let result = TimeFormatter.formatDurationShort(86400) // 24h 0m → "24h"
         XCTAssertEqual(result, "24h")
+    }
+
+    func testFormatCountdown() {
+        XCTAssertEqual(TimeFormatter.formatCountdown(2531), "42:11")
+        XCTAssertEqual(TimeFormatter.formatCountdown(3909), "1:05:09")
+        XCTAssertEqual(TimeFormatter.formatCountdown(-4), "00:00")
     }
 }

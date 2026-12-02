@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 /// Validates the launch-daemon plists produced by `DaemonPlistBuilder`.
 ///
@@ -44,14 +44,14 @@ final class DaemonPlistTests: XCTestCase {
     func testEnforcerPlistLabel() {
         let xml = DaemonPlistBuilder.buildEnforcerDaemonPlist()
         guard let dict = parsePlist(xml) else { return }
-        XCTAssertEqual(dict["Label"] as? String, MonkModeConstants.enforcerDaemonLabel)
+        XCTAssertEqual(dict["Label"] as? String, NullModeConstants.enforcerDaemonLabel)
     }
 
     func testEnforcerPlistProgramArgumentsPointsAtInstallPath() {
         let xml = DaemonPlistBuilder.buildEnforcerDaemonPlist()
         guard let dict = parsePlist(xml) else { return }
         let args = dict["ProgramArguments"] as? [String]
-        XCTAssertEqual(args?.first, MonkModeConstants.enforcerInstallPath)
+        XCTAssertEqual(args?.first, NullModeConstants.enforcerInstallPath)
     }
 
     func testEnforcerPlistStartIntervalIs60() {
@@ -69,8 +69,8 @@ final class DaemonPlistTests: XCTestCase {
     func testEnforcerPlistLogPaths() {
         let xml = DaemonPlistBuilder.buildEnforcerDaemonPlist()
         guard let dict = parsePlist(xml) else { return }
-        XCTAssertEqual(dict["StandardOutPath"] as? String, MonkModeConstants.enforcerLogPath)
-        XCTAssertEqual(dict["StandardErrorPath"] as? String, MonkModeConstants.enforcerLogPath)
+        XCTAssertEqual(dict["StandardOutPath"] as? String, NullModeConstants.enforcerLogPath)
+        XCTAssertEqual(dict["StandardErrorPath"] as? String, NullModeConstants.enforcerLogPath)
     }
 
     // MARK: - Cleanup plist
@@ -83,14 +83,14 @@ final class DaemonPlistTests: XCTestCase {
     func testCleanupPlistLabel() {
         let xml = DaemonPlistBuilder.buildCleanupDaemonPlist(endTime: Date())
         guard let dict = parsePlist(xml) else { return }
-        XCTAssertEqual(dict["Label"] as? String, MonkModeConstants.cleanupDaemonLabel)
+        XCTAssertEqual(dict["Label"] as? String, NullModeConstants.cleanupDaemonLabel)
     }
 
     func testCleanupPlistProgramArgumentsPointsAtInstallPath() {
         let xml = DaemonPlistBuilder.buildCleanupDaemonPlist(endTime: Date())
         guard let dict = parsePlist(xml) else { return }
         let args = dict["ProgramArguments"] as? [String]
-        XCTAssertEqual(args?.first, MonkModeConstants.enforcerInstallPath)
+        XCTAssertEqual(args?.first, NullModeConstants.enforcerInstallPath)
     }
 
     func testCleanupPlistRunAtLoadIsFalse() {
@@ -159,8 +159,8 @@ final class DaemonPlistTests: XCTestCase {
     func testCleanupPlistLogPaths() {
         let xml = DaemonPlistBuilder.buildCleanupDaemonPlist(endTime: Date())
         guard let dict = parsePlist(xml) else { return }
-        XCTAssertEqual(dict["StandardOutPath"] as? String, MonkModeConstants.enforcerLogPath)
-        XCTAssertEqual(dict["StandardErrorPath"] as? String, MonkModeConstants.enforcerLogPath)
+        XCTAssertEqual(dict["StandardOutPath"] as? String, NullModeConstants.enforcerLogPath)
+        XCTAssertEqual(dict["StandardErrorPath"] as? String, NullModeConstants.enforcerLogPath)
     }
 
     // MARK: - Cross-plist sanity

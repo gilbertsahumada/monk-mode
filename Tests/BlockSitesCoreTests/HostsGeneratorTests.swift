@@ -1,5 +1,5 @@
 import XCTest
-@testable import MonkModeCore
+@testable import NullModeCore
 
 final class HostsGeneratorTests: XCTestCase {
 
@@ -26,8 +26,8 @@ final class HostsGeneratorTests: XCTestCase {
 
     func testGenerateHostsEntriesHasStartEndMarkers() {
         let entries = HostsGenerator.generateHostsEntries(for: ["example.com"])
-        XCTAssertTrue(entries.contains("# MONKMODE START"))
-        XCTAssertTrue(entries.contains("# MONKMODE END"))
+        XCTAssertTrue(entries.contains("# NULLMODE START"))
+        XCTAssertTrue(entries.contains("# NULLMODE END"))
     }
 
     func testGenerateHostsEntriesMultipleSites() {
@@ -60,23 +60,23 @@ final class HostsGeneratorTests: XCTestCase {
     func testCleanHostsContentRemovesMarkedLines() {
         let content = """
         127.0.0.1 localhost
-        # MONKMODE START
-        127.0.0.1 example.com # MONKMODE
-        127.0.0.1 www.example.com # MONKMODE
-        # MONKMODE END
+        # NULLMODE START
+        127.0.0.1 example.com # NULLMODE
+        127.0.0.1 www.example.com # NULLMODE
+        # NULLMODE END
         ::1 localhost
         """
         let cleaned = HostsGenerator.cleanHostsContent(content)
         XCTAssertFalse(cleaned.contains("example.com"))
-        XCTAssertFalse(cleaned.contains("MONKMODE"))
+        XCTAssertFalse(cleaned.contains("NULLMODE"))
     }
 
     func testCleanHostsContentPreservesOtherLines() {
         let content = """
         127.0.0.1 localhost
-        # MONKMODE START
-        127.0.0.1 example.com # MONKMODE
-        # MONKMODE END
+        # NULLMODE START
+        127.0.0.1 example.com # NULLMODE
+        # NULLMODE END
         ::1 localhost
         255.255.255.255 broadcasthost
         """

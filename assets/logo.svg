@@ -1,39 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Null Mode app icon: chrome ∅ on graphite black (macOS icon grid: 412px tile on 512 canvas). -->
   <defs>
-    <linearGradient id="phosphorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#b4f4c2"/>
-      <stop offset="55%" stop-color="#73e68a"/>
-      <stop offset="100%" stop-color="#3e9e56"/>
+    <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="138" y1="138" x2="374" y2="374">
+      <stop offset="0" stop-color="#FBFCFE"/>
+      <stop offset="0.1667" stop-color="#AEB7C6"/>
+      <stop offset="0.3333" stop-color="#F1F4F9"/>
+      <stop offset="0.5" stop-color="#7D889B"/>
+      <stop offset="0.6667" stop-color="#E6EAF1"/>
+      <stop offset="0.8333" stop-color="#9AA4B5"/>
+      <stop offset="1" stop-color="#F8FAFC"/>
     </linearGradient>
-    <pattern id="scanlines" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
-      <rect width="6" height="6" fill="transparent"/>
-      <rect width="6" height="1" fill="#000" opacity="0.22"/>
-    </pattern>
-    <clipPath id="iconClip">
-      <rect x="0" y="0" width="512" height="512" rx="96" ry="96"/>
-    </clipPath>
   </defs>
-
-  <!-- Screen background -->
-  <rect x="0" y="0" width="512" height="512" rx="96" ry="96" fill="#0a140c"/>
-
-  <!-- Faint phosphor inner glow -->
-  <rect x="24" y="24" width="464" height="464" rx="76" ry="76"
-        fill="none" stroke="#3e9e56" stroke-width="2" opacity="0.35"/>
-
-  <g clip-path="url(#iconClip)">
-    <!-- "M" block-letter glyph: two columns + two trapezoids meeting at center -->
-    <g fill="url(#phosphorGrad)">
-      <rect x="120" y="136" width="48" height="256"/>
-      <rect x="344" y="136" width="48" height="256"/>
-      <polygon points="168,136 220,136 256,230 256,290 168,180"/>
-      <polygon points="344,136 292,136 256,230 256,290 344,180"/>
-    </g>
-
-    <!-- Cursor block underscore -->
-    <rect x="216" y="420" width="80" height="28" fill="url(#phosphorGrad)"/>
-
-    <!-- Scanline overlay -->
-    <rect x="0" y="0" width="512" height="512" fill="url(#scanlines)"/>
+  <rect x="50" y="50" width="412" height="412" rx="92" fill="#08090B"/>
+  <rect x="50.5" y="50.5" width="411" height="411" rx="91.5" fill="none" stroke="#2B2E32"/>
+  <g fill="none" stroke="url(#chrome)" stroke-width="22" stroke-linecap="round">
+    <circle cx="256" cy="256" r="118"/>
+    <line x1="157.5" y1="354.5" x2="354.5" y2="157.5"/>
   </g>
 </svg>
