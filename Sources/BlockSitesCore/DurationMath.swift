@@ -29,4 +29,20 @@ public enum DurationMath {
         let total = min(maxTotal, max(0, hours * 60 + minutes + delta))
         return (total / 60, total % 60)
     }
+
+    // MARK: - Duration ruler
+
+    /// Values the session ruler snaps to, in minutes: 1-min steps under
+    /// 5 min, 5-min steps up to 1 h, 15-min steps above, up to 4 h.
+    public static let rulerStops: [Int] =
+        Array(1..<5) + Array(stride(from: 5, through: 60, by: 5)) + Array(stride(from: 75, through: 240, by: 15))
+
+    /// Index of the ruler stop closest to `minutes` (ties go to the shorter one).
+    public static func nearestRulerIndex(to minutes: Int) -> Int {
+        var best = 0
+        for (i, v) in rulerStops.enumerated() where abs(v - minutes) < abs(rulerStops[best] - minutes) {
+            best = i
+        }
+        return best
+    }
 }

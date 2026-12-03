@@ -1,35 +1,29 @@
 import SwiftUI
 
-/// "Sites" pane: popular sites with switches, plus custom domains.
+/// "Sitios" pane (v8 · compacta): popular sites in three columns of 36-pt
+/// rows with switches, plus custom domains.
 struct SitesPane: View {
     @EnvironmentObject var viewModel: BlockViewModel
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                PaneTitle("Sites")
-                Text("Blocked in Safari, Chrome and every other browser, subdomains included.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.top, 8)
-
-                if viewModel.isBlocking {
-                    Text("A lockdown is running. Changes here apply to your next one.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textTertiary)
-                        .padding(.top, 6)
+            VStack(alignment: .leading, spacing: 16) {
+                PaneTitle("Sitios") {
+                    MetaLabel("checkmark.shield", "Todos los navegadores", color: Theme.textTertiary)
+                        .help("Safari, Chrome y cualquier otro navegador, subdominios incluidos.")
+                    if viewModel.isBlocking {
+                        MetaLabel("clock", "Cambios para la próxima sesión", color: Theme.textTertiary)
+                    }
                 }
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
-                          spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(PopularSite.allSites) { site in
                         siteRow(site)
                     }
                 }
-                .padding(.top, 22)
 
                 customDomains
-                    .padding(.top, 22)
+                    .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -43,26 +37,23 @@ struct SitesPane: View {
             }
         )
         return Toggle(isOn: binding) {
-            HStack(spacing: 12) {
-                BrandIcon(brand: site.brandIcon, fallback: site.fallbackSymbol, size: 16)
-                    .foregroundStyle(Theme.foreground)
-                    .frame(width: 34, height: 34)
-                    .background(Theme.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.borderStrong))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(site.name)
-                        .font(.system(size: 14, weight: .medium))
+            HStack(spacing: 10) {
+                IconSlot {
+                    BrandIcon(brand: site.brandIcon, fallback: site.fallbackSymbol, size: 13)
                         .foregroundStyle(Theme.foreground)
-                    Text(site.domain)
-                        .font(Theme.mono(11))
-                        .foregroundStyle(Theme.textTertiary)
                 }
+                Text(site.name)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.foreground)
+                    .lineLimit(1)
             }
         }
         .toggleStyle(MetalToggleStyle())
-        .accessibilityLabel(Text("Block \(site.name)"))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .accessibilityLabel(Text("Bloquear \(site.name)"))
+        .help(site.domain)
+        .padding(.leading, 5)
+        .padding(.trailing, 10)
+        .frame(height: 36)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous).stroke(Theme.border))
     }
@@ -72,28 +63,28 @@ struct SitesPane: View {
     }
 
     private var customDomains: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Other sites")
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: "Otros sitios")
+            HStack(spacing: 8) {
                 TextField("", text: $viewModel.pendingDomainInput,
-                          prompt: Text("e.g. news.ycombinator.com").foregroundColor(Theme.textTertiary))
+                          prompt: Text("ej. news.ycombinator.com").foregroundColor(Theme.textTertiary))
                     .textFieldStyle(.plain)
-                    .font(Theme.mono(13))
+                    .font(Theme.mono(12))
                     .foregroundColor(Theme.foreground)
                     .tint(Theme.silver)
                     .onSubmit { viewModel.commitPendingDomain() }
-                    .padding(.horizontal, 16)
-                    .frame(height: 40)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
                     .background(Capsule().fill(Theme.surface))
                     .overlay(Capsule().stroke(Theme.borderStrong))
-                    .accessibilityLabel(Text("Add site"))
-                Button("Add") { viewModel.commitPendingDomain() }
-                    .buttonStyle(TitaniumButtonStyle(height: 40))
-                    .frame(width: 88)
+                    .accessibilityLabel(Text("Añadir sitio"))
+                Button("Añadir") { viewModel.commitPendingDomain() }
+                    .buttonStyle(TitaniumButtonStyle(height: 30))
+                    .fixedSize()
                     .disabled(trimmedPending.isEmpty)
                     .opacity(trimmedPending.isEmpty ? 0.55 : 1)
             }
-            .frame(maxWidth: 520)
+            .frame(maxWidth: 460)
 
             if let err = viewModel.pendingDomainError {
                 Text(err)
@@ -112,14 +103,29 @@ struct SitesPane: View {
     }
 }
 
-/// Large pane heading (SF Pro Expanded).
-struct PaneTitle: View {
+/// Pane heading (SF Pro Expanded, 22 pt) with optional short meta next to it.
+struct PaneTitle<Aside: View>: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    @ViewBuilder var aside: Aside
+
+    init(_ text: String, @ViewBuilder aside: () -> Aside) {
+        self.text = text
+        self.aside = aside()
+    }
+
     var body: some View {
-        Text(text)
-            .font(Theme.display(30, .bold))
-            .foregroundStyle(Theme.foreground)
-            .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(text)
+                .font(Theme.display(22, .bold))
+                .foregroundStyle(Theme.foreground)
+                .accessibilityAddTraits(.isHeader)
+            aside
+        }
+    }
+}
+
+extension PaneTitle where Aside == EmptyView {
+    init(_ text: String) {
+        self.init(text) { EmptyView() }
     }
 }

@@ -90,8 +90,9 @@ enum Theme {
 
     // MARK: - Shape
 
-    /// Corner rule: controls are capsules; containers use this continuous radius.
-    static let containerRadius: CGFloat = 20
+    /// Corner rule: controls are capsules; containers use this continuous radius
+    /// (compact desktop density, v8).
+    static let containerRadius: CGFloat = 12
 }
 
 extension Color {
@@ -167,7 +168,7 @@ struct BrushedDisc<Content: View>: View {
                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1.5))
         .frame(width: size, height: size)
         .overlay { content }
-        .shadow(color: Theme.silver.opacity(0.16), radius: 40, y: 20)
+        .shadow(color: Theme.silver.opacity(0.14), radius: size * 0.09, y: size * 0.09)
     }
 }
 
@@ -232,18 +233,19 @@ struct TitaniumSurface: View {
 
 /// Titanium capsule button.
 struct TitaniumButtonStyle: ButtonStyle {
-    var height: CGFloat = 52
+    var height: CGFloat = 32
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .bold))
+            .font(.system(size: 13, weight: .semibold))
+            .padding(.horizontal, 16)
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(TitaniumSurface())
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.black, lineWidth: 1))
-            .shadow(color: Theme.silver.opacity(0.18), radius: 15, y: 10)
+            .shadow(color: Theme.silver.opacity(0.14), radius: 5, y: 6)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
@@ -258,33 +260,11 @@ struct OutlineButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
             .foregroundColor(isEnabled ? tint : Theme.textTertiary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 12)
+            .frame(height: 28)
             .background(Capsule().fill(configuration.isPressed ? Theme.borderStrong : Color.clear))
             .overlay(Capsule().stroke(isEnabled ? tint.opacity(0.5) : Theme.borderStrong, lineWidth: 1))
             .contentShape(Capsule())
-    }
-}
-
-/// Selection chip (capsule): titanium when chosen, thin border otherwise.
-struct MetalChip: View {
-    let text: Text
-    var selected: Bool
-
-    var body: some View {
-        text
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(selected ? Theme.ink : Theme.mist)
-            .padding(.horizontal, 16)
-            .frame(height: 38)
-            .background {
-                Capsule()
-                    .fill(selected ? AnyShapeStyle(Theme.titaniumSoft) : AnyShapeStyle(Theme.surface))
-            }
-            .overlay {
-                Capsule()
-                    .stroke(selected ? Color.black : Theme.borderStrong, lineWidth: 1)
-            }
     }
 }
 
@@ -303,14 +283,52 @@ struct Panel<Content: View>: View {
     }
 }
 
-/// Uppercase, widely tracked section label.
+/// Section label: sentence case, 13 pt semibold, secondary color (v8: no
+/// all-caps text outside the wordmark).
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 11, weight: .semibold))
-            .tracking(1.8)
-            .foregroundStyle(Theme.textTertiary)
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A state as a bare icon plus a short word ("Estricto", "Hasta 18:40",
+/// "4 sitios"). No tile or border behind the icon.
+struct MetaLabel: View {
+    let symbol: String
+    let text: String
+    var color: Color = Theme.textSecondary
+
+    init(_ symbol: String, _ text: String, color: Color = Theme.textSecondary) {
+        self.symbol = symbol
+        self.text = text
+        self.color = color
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .frame(width: 13)
+            Text(text)
+                .font(.system(size: 12))
+                .lineLimit(1)
+        }
+        .foregroundStyle(color)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Bare 26-pt slot for a row icon (no background, no border).
+struct IconSlot<Content: View>: View {
+    var size: CGFloat = 26
+    @ViewBuilder var content: Content
+    var body: some View {
+        content.frame(width: size, height: size)
     }
 }
 
@@ -350,23 +368,7 @@ struct NullBackground: View {
     }
 }
 
-/// Pulsing status dot.
-struct PulseDot: View {
-    var color: Color = Theme.foreground
-    @State private var on = true
-    var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 6, height: 6)
-            .shadow(color: color, radius: 4)
-            .opacity(on ? 1 : 0.45)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.9).repeatForever()) { on.toggle() }
-            }
-    }
-}
-
-/// Titanium switch: 46×28 capsule track, titanium when on, ink knob.
+/// Titanium switch: compact 34×20 capsule track, titanium when on, ink knob.
 struct MetalToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         let on = configuration.isOn
@@ -383,16 +385,16 @@ struct MetalToggleStyle: ToggleStyle {
                                  : AnyShapeStyle(Theme.borderStrong))
                     Circle()
                         .fill(on ? Theme.ink : Theme.textSecondary)
-                        .frame(width: 22, height: 22)
-                        .padding(3)
+                        .frame(width: 16, height: 16)
+                        .padding(2)
                 }
-                .frame(width: 46, height: 28)
+                .frame(width: 34, height: 20)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(on ? "On" : "Off"))
+        .accessibilityValue(Text(on ? "Activado" : "Desactivado"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -403,10 +405,10 @@ struct DomainPill: View {
     var emphasized = false
     var body: some View {
         Text(domain)
-            .font(Theme.mono(emphasized ? 12 : 11, weight: .medium))
+            .font(Theme.mono(11, weight: .medium))
             .foregroundStyle(emphasized ? Theme.foreground : Theme.mist)
-            .padding(.horizontal, emphasized ? 12 : 10)
-            .frame(height: emphasized ? 30 : 26)
+            .padding(.horizontal, emphasized ? 10 : 8)
+            .frame(height: emphasized ? 24 : 22)
             .background(Capsule().fill(emphasized ? Theme.silver.opacity(0.08) : Color.clear))
             .overlay(Capsule().stroke(emphasized ? Theme.silver.opacity(0.4) : Theme.borderStrong))
     }
