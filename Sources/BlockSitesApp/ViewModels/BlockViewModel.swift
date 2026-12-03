@@ -11,8 +11,6 @@ class BlockViewModel: ObservableObject {
     @Published var pendingDomainError: String?
     @Published var hours: Int = 1
     @Published var minutes: Int = 0
-    /// True when the user picked the "Custom" duration chip instead of a preset.
-    @Published var durationIsCustom: Bool = false
 
     // MARK: - Active Block State
 
@@ -75,12 +73,12 @@ class BlockViewModel: ObservableObject {
 
         let (valid, invalid) = DomainValidator.validateAndClean([raw])
         guard let cleaned = valid.first else {
-            pendingDomainError = "invalid domain: \(invalid.first ?? raw)"
+            pendingDomainError = "Dominio no válido: \(invalid.first ?? raw)"
             return false
         }
 
         if customDomains.contains(cleaned) || selectedSites.contains(cleaned) {
-            pendingDomainError = "already in list: \(cleaned)"
+            pendingDomainError = "Ya está en la lista: \(cleaned)"
             return false
         }
 
@@ -186,7 +184,7 @@ class BlockViewModel: ObservableObject {
             ?? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/uninstall.sh").path
 
         guard FileManager.default.fileExists(atPath: scriptPath) else {
-            errorMessage = "uninstall.sh not found at \(scriptPath)"
+            errorMessage = "No se encontró uninstall.sh en \(scriptPath)"
             return
         }
 
@@ -204,7 +202,7 @@ class BlockViewModel: ObservableObject {
                     self.config = nil
                     self.needsRecoveryCleanup = false
                     self.isWaitingForDaemonCleanup = false
-                    self.errorMessage = "NullMode was uninstalled. Drag the app to the Trash to complete."
+                    self.errorMessage = "Null Mode se desinstaló. Arrastra la app a la Papelera para terminar."
                 }
             } catch let error as PrivilegedExecutor.ExecutionError {
                 await MainActor.run {

@@ -6,19 +6,23 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .session: return "Session"
-        case .sites: return "Sites"
-        case .progress: return "Progress"
-        case .settings: return "Settings"
+        case .session: return "Sesión"
+        case .sites: return "Sitios"
+        case .progress: return "Progreso"
+        case .settings: return "Ajustes"
         }
     }
 }
 
-/// Main window: a fixed sidebar (wordmark, sections, status card) and the
-/// selected pane.
+/// Main window (v8 · compacta): a 170-pt sidebar (wordmark, sections,
+/// status) and the selected pane. The pane keeps the size it has in the
+/// default 820×540 window and stays centered when the window is larger.
 struct MainWindowView: View {
     @EnvironmentObject var viewModel: BlockViewModel
     @State private var tab: SidebarTab = .session
+
+    /// Pane area of the default window: 820 − 170 sidebar, 540 tall.
+    static let paneMaxSize = CGSize(width: 650, height: 540)
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,12 +30,14 @@ struct MainWindowView: View {
             ZStack {
                 pane(for: tab)
                     .id(tab)
-                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 8)), removal: .opacity))
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 6)), removal: .opacity))
             }
-            .padding(.horizontal, 40)
-            .padding(.vertical, 36)
+            .padding(.top, 26)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 16)
+            .frame(maxWidth: Self.paneMaxSize.width, maxHeight: Self.paneMaxSize.height)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.25), value: tab)
+            .animation(.easeOut(duration: 0.2), value: tab)
         }
     }
 
@@ -48,12 +54,12 @@ struct MainWindowView: View {
     // MARK: - Sidebar
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Wordmark(font: Theme.display(14, .bold), tracking: 3)
-                .padding(.horizontal, 8)
-                .padding(.top, 34) // clears the window's traffic lights
+        VStack(alignment: .leading, spacing: 12) {
+            Wordmark(font: Theme.display(12, .bold), tracking: 2.6)
+                .padding(.horizontal, 10)
+                .padding(.top, 36) // clears the window's traffic lights
 
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 ForEach(SidebarTab.allCases) { item in
                     navButton(item)
                 }
@@ -63,9 +69,9 @@ struct MainWindowView: View {
 
             statusCard
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 16)
-        .frame(width: 232)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 12)
+        .frame(width: 170)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(hex: 0x0B0C0E).ignoresSafeArea())
         .overlay(alignment: .trailing) {
@@ -76,16 +82,16 @@ struct MainWindowView: View {
     private func navButton(_ item: SidebarTab) -> some View {
         let selected = tab == item
         return Button { tab = item } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 icon(item)
-                    .frame(width: 18)
+                    .frame(width: 16)
                 Text(item.title)
-                    .font(.system(size: 14, weight: .medium))
-                Spacer()
+                    .font(.system(size: 13, weight: .medium))
+                Spacer(minLength: 0)
             }
             .foregroundStyle(selected ? Theme.foreground : Theme.textSecondary)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
             .background(Capsule().fill(selected ? Theme.tile : Color.clear))
             .contentShape(Capsule())
         }
@@ -99,33 +105,28 @@ struct MainWindowView: View {
         case .session:
             NullGlyph()
                 .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-                .frame(width: 18, height: 18)
+                .frame(width: 16, height: 16)
         case .sites:
-            Image(systemName: "globe").font(.system(size: 13, weight: .medium))
+            Image(systemName: "globe").font(.system(size: 12, weight: .medium))
         case .progress:
-            Image(systemName: "chart.bar.fill").font(.system(size: 12, weight: .medium))
+            Image(systemName: "chart.bar.fill").font(.system(size: 11, weight: .medium))
         case .settings:
-            Image(systemName: "gearshape").font(.system(size: 13, weight: .medium))
+            Image(systemName: "gearshape").font(.system(size: 12, weight: .medium))
         }
     }
 
     private var statusCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(viewModel.isBlocking ? "LOCKDOWN ACTIVE" : "READY")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(1.5)
-                .foregroundStyle(Theme.textTertiary)
-            Text(viewModel.isBlocking
-                 ? "Lifts at \(viewModel.endTimeFormatted)"
-                 : "\(TimeFormatterBridge.sites(viewModel.allSitesToBlock.count)) selected")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.mist)
+        Group {
+            if viewModel.isBlocking {
+                MetaLabel("lock", "Hasta \(viewModel.endTimeFormatted)", color: Theme.mist)
+            } else {
+                MetaLabel("globe", TimeFormatterBridge.sites(viewModel.allSitesToBlock.count), color: Theme.mist)
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous).stroke(Theme.border))
-        .accessibilityElement(children: .combine)
     }
 }

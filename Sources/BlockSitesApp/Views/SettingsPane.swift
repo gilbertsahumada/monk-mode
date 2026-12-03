@@ -21,49 +21,45 @@ struct SettingsPane: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                PaneTitle("Settings")
+            VStack(alignment: .leading, spacing: 16) {
+                PaneTitle("Ajustes")
 
                 VStack(spacing: 0) {
                     row {
                         Toggle(isOn: $showMenuBarIcon) {
-                            labels("Menu bar icon", "Shows the time left next to ∅ during a lockdown.")
+                            label("menubar.rectangle", "Tiempo en la barra de menú")
+                        }
+                        .toggleStyle(MetalToggleStyle())
+                        .help("Muestra el tiempo restante junto a ∅ durante una sesión.")
+                    }
+                    divider
+                    row {
+                        Toggle(isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)) {
+                            label("power", "Abrir al iniciar sesión")
                         }
                         .toggleStyle(MetalToggleStyle())
                     }
                     divider
                     row {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Toggle(isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)) {
-                                labels("Open at login", "Starts Null Mode when you log in to your Mac.")
-                            }
-                            .toggleStyle(MetalToggleStyle())
-                            if let loginError {
-                                Text(loginError)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(Theme.danger)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    divider
-                    row {
-                        HStack(spacing: 12) {
-                            labels("Block DNS over HTTPS", "Stops browsers from slipping past the block through encrypted DNS. Part of every lockdown.")
+                        HStack(spacing: 10) {
+                            label("checkmark.shield", "Bloquear DNS cifrado")
                             Spacer(minLength: 8)
-                            Text("ALWAYS ON")
-                                .font(.system(size: 10, weight: .semibold))
-                                .tracking(1.4)
-                                .foregroundStyle(Theme.mist)
-                                .padding(.horizontal, 10)
-                                .frame(height: 24)
-                                .overlay(Capsule().stroke(Theme.borderStrong))
+                            MetaLabel("lock", "Siempre")
                         }
+                        .help("Impide que los navegadores esquiven el bloqueo con DNS cifrado. Forma parte de cada sesión.")
                     }
                 }
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.containerRadius, style: .continuous).stroke(Theme.border))
-                .frame(maxWidth: 560)
+                .frame(maxWidth: 460)
+
+                if let loginError {
+                    Text(loginError)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 460, alignment: .leading)
+                }
 
                 uninstall
             }
@@ -81,49 +77,55 @@ struct SettingsPane: View {
             }
             loginError = nil
         } catch {
-            loginError = "Couldn't change this: \(error.localizedDescription)"
+            loginError = "No se pudo cambiar: \(error.localizedDescription)"
         }
         openAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+            .frame(height: 36)
     }
 
     private var divider: some View {
         Rectangle().fill(Color(hex: 0x1C1F23)).frame(height: 1)
     }
 
-    private func labels(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func label(_ symbol: String, _ title: String) -> some View {
+        HStack(spacing: 10) {
+            IconSlot {
+                Image(systemName: symbol)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.mist)
+            }
             Text(title)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.foreground)
-            Text(detail)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
         }
     }
 
     private var uninstall: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button("Uninstall Null Mode…") { showUninstallConfirm = true }
-                .buttonStyle(OutlineButtonStyle(tint: Theme.textSecondary))
-                .disabled(viewModel.isProcessing || viewModel.isBlocking)
-            Text(viewModel.isBlocking
-                 ? "Available when the current lockdown ends."
-                 : "Removes the enforcer daemon, hosts entries and firewall rules.")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textTertiary)
+        Button { showUninstallConfirm = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "trash")
+                    .font(.system(size: 11, weight: .medium))
+                Text("Desinstalar…")
+                    .font(.system(size: 12, weight: .medium))
+            }
         }
-        .alert("Uninstall Null Mode?", isPresented: $showUninstallConfirm) {
-            Button("Cancel", role: .cancel) {}
-            Button("Uninstall", role: .destructive) { viewModel.runUninstall() }
+        .buttonStyle(OutlineButtonStyle(tint: Theme.textSecondary))
+        .disabled(viewModel.isProcessing || viewModel.isBlocking)
+        .help(viewModel.isBlocking
+              ? "Disponible cuando termine la sesión."
+              : "Quita el servicio, las entradas de hosts y las reglas del cortafuegos.")
+        .alert("¿Desinstalar Null Mode?", isPresented: $showUninstallConfirm) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Desinstalar", role: .destructive) { viewModel.runUninstall() }
         } message: {
-            Text("Removes the enforcer daemon, hosts entries, pf anchor, and /Library/Application Support/NullMode. Drag the app to the Trash afterwards to finish.")
+            Text("Quita el servicio, las entradas de hosts, el ancla de pf y /Library/Application Support/NullMode. Después arrastra la app a la Papelera.")
         }
     }
 }

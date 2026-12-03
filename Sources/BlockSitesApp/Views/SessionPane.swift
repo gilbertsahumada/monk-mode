@@ -1,22 +1,21 @@
 import SwiftUI
 import NullModeCore
 
-/// "Session" pane. Left: the disc (the one primary action) with the hint or
-/// the time left below it. Right: duration before a lockdown; the blocked
-/// sites while one runs.
+/// "Sesión" pane (v8 · compacta). Left: the disc (the one primary action,
+/// hold to start) with a short hint or the time left below it. Right: the
+/// session length on a ruler before a session; the blocked sites while one
+/// runs. Both columns keep a fixed width and stay centered.
 struct SessionPane: View {
     @EnvironmentObject var viewModel: BlockViewModel
-    @AppStorage(AppSettings.showMenuBarIconKey) private var showMenuBarIcon = true
     @State private var holding = false
 
     private var currentMinutes: Int { viewModel.hours * 60 + viewModel.minutes }
     private var canStart: Bool { viewModel.canStartBlocking && !viewModel.isProcessing }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 40) {
+        HStack(alignment: .center, spacing: 24) {
             discColumn
-                .frame(width: 330)
-                .frame(maxHeight: .infinity)
+                .frame(width: 190)
 
             Group {
                 if viewModel.isBlocking {
@@ -25,26 +24,28 @@ struct SessionPane: View {
                     idleColumn
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.top, 6)
+            .frame(width: 300, alignment: .leading)
+            .padding(.bottom, 40)
         }
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.4), value: viewModel.isBlocking)
-        .alert("Start lockdown?", isPresented: $viewModel.showConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Execute Lockdown", role: .destructive) {
+        .alert("¿Empezar la sesión?", isPresented: $viewModel.showConfirmation) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Empezar", role: .destructive) {
                 viewModel.startBlocking()
             }
         } message: {
             let sites = viewModel.allSitesToBlock
             let duration = TimeFormatter.formatDurationShort(viewModel.totalDurationSeconds)
-            Text("Block \(sites.count) target(s) for \(duration).\n\nThis cannot be undone until the timer expires.")
+            Text("Bloquea \(TimeFormatterBridge.sites(sites.count)) durante \(duration). No se puede cancelar hasta que termine.")
         }
     }
 
     // MARK: - Disc column
 
     private var discColumn: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 10) {
             SessionDial(
                 state: viewModel.isBlocking ? .active(fraction: 1 - viewModel.progress) : .idle,
                 enabled: canStart,
@@ -54,116 +55,122 @@ struct SessionPane: View {
 
             ZStack(alignment: .top) {
                 if viewModel.isBlocking {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 2) {
                         Text(TimeFormatterBridge.countdown(viewModel.remainingSeconds))
-                            .font(Theme.display(50, .heavy))
+                            .font(Theme.display(32, .heavy))
                             .monospacedDigit()
                             .chrome()
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                        Text("left · until \(viewModel.endTimeFormatted)")
-                            .font(.system(size: 13))
+                        Text("restante")
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    .transition(.opacity.combined(with: .offset(y: 16)))
+                    .transition(.opacity.combined(with: .offset(y: 10)))
                 } else {
-                    VStack(spacing: 6) {
-                        Text(hint)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.mist)
-                        Text(rule)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Theme.textTertiary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .transition(.opacity)
+                    hint
+                        .transition(.opacity)
                 }
             }
-            .frame(height: 86, alignment: .top)
+            .frame(height: 56, alignment: .top)
         }
     }
 
-    private var hint: String {
-        if viewModel.isProcessing { return "Starting…" }
-        if viewModel.allSitesToBlock.isEmpty { return "Pick a site in Sites first" }
-        if currentMinutes == 0 { return "Set a duration first" }
-        return holding ? "Keep holding…" : "Hold the disc to start"
+    @ViewBuilder
+    private var hint: some View {
+        if viewModel.isProcessing {
+            hintText("Empezando…")
+        } else if viewModel.allSitesToBlock.isEmpty {
+            hintText("Elige un sitio en Sitios")
+        } else if holding {
+            hintText("Sigue manteniendo…")
+        } else {
+            HStack(spacing: 6) {
+                HoldIcon()
+                hintText("Mantén para empezar")
+            }
+        }
     }
 
-    private var rule: String {
-        "Blocks \(TimeFormatterBridge.sites(viewModel.allSitesToBlock.count)) for \(TimeFormatterBridge.long(currentMinutes))"
+    private func hintText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.mist)
+            .lineLimit(1)
     }
 
     // MARK: - Idle
 
+    private var durationBinding: Binding<Int> {
+        Binding(get: { currentMinutes },
+                set: { viewModel.hours = $0 / 60; viewModel.minutes = $0 % 60 })
+    }
+
     private var idleColumn: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(greeting)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Theme.textSecondary)
-                    Text("How long are you going offline?")
-                        .font(Theme.display(30, .bold))
-                        .foregroundStyle(Theme.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            Text("¿Cuánto tiempo?")
+                .font(Theme.display(22, .bold))
+                .foregroundStyle(Theme.foreground)
+                .accessibilityAddTraits(.isHeader)
 
-                if viewModel.isWaitingForDaemonCleanup {
-                    waitingBanner
-                } else if viewModel.needsRecoveryCleanup {
-                    recoveryBanner
-                }
+            if viewModel.isWaitingForDaemonCleanup {
+                waitingBanner
+            } else if viewModel.needsRecoveryCleanup {
+                recoveryBanner
+            }
 
-                DurationPicker()
+            VStack(alignment: .leading, spacing: 4) {
+                Text(TimeFormatterBridge.short(currentMinutes))
+                    .font(Theme.display(36, .heavy))
+                    .monospacedDigit()
+                    .chrome()
+                    .lineLimit(1)
+                    .accessibilityHidden(true)
+                DurationRuler(minutes: durationBinding, enabled: !viewModel.isProcessing)
+            }
 
-                if let error = viewModel.errorMessage {
-                    Text(error)
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+            TimelineView(.everyMinute) { context in
+                HStack(spacing: 12) {
+                    MetaLabel("globe", TimeFormatterBridge.sites(viewModel.allSitesToBlock.count))
+                    MetaLabel("clock", "Hasta \(TimeFormatterBridge.clock(context.date.addingTimeInterval(viewModel.totalDurationSeconds)))")
+                    MetaLabel("lock", "Estricto")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 12)
+
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .transition(.opacity)
     }
 
-    private var greeting: String {
-        switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<12: return "Good morning"
-        case 12..<19: return "Good afternoon"
-        default: return "Good evening"
-        }
-    }
-
     private var waitingBanner: some View {
-        Panel {
-            HStack(spacing: 10) {
+        Panel(padding: 10) {
+            HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Waiting for the daemon to finish cleanup…")
-                    .font(.system(size: 13))
+                Text("Terminando la limpieza…")
+                    .font(.system(size: 12))
                     .foregroundColor(Theme.textSecondary)
             }
         }
     }
 
     private var recoveryBanner: some View {
-        Panel(stroke: Theme.danger.opacity(0.6)) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Circle().fill(Theme.danger).frame(width: 6, height: 6)
-                    Text("Stale lockdown detected")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Theme.danger)
-                }
-                Text("/etc/hosts still contains block entries from a previous lockdown that was not cleaned up. Sites may still be unreachable. Run cleanup to restore normal access.")
-                    .font(.system(size: 13))
+        Panel(padding: 10, stroke: Theme.danger.opacity(0.6)) {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Theme.danger)
+                Text("Quedó un bloqueo sin limpiar")
+                    .font(.system(size: 12))
                     .foregroundColor(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Run cleanup") { viewModel.runRecoveryCleanup() }
+                    .lineLimit(2)
+                    .help("/etc/hosts aún tiene entradas de un bloqueo anterior. Algunos sitios pueden seguir sin abrir.")
+                Spacer(minLength: 4)
+                Button("Limpiar") { viewModel.runRecoveryCleanup() }
                     .buttonStyle(OutlineButtonStyle(tint: Theme.danger))
                     .disabled(viewModel.isProcessing)
             }
@@ -173,43 +180,44 @@ struct SessionPane: View {
     // MARK: - Active
 
     private var activeColumn: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Everything can wait.")
-                .font(Theme.display(30, .bold))
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Todo puede esperar.")
+                .font(Theme.display(22, .bold))
                 .foregroundStyle(Theme.foreground)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             if let config = viewModel.config {
-                Panel {
-                    VStack(alignment: .leading, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(TimeFormatterBridge.sites(config.sites.count)) blocked")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(Theme.foreground)
-                            HStack(spacing: 5) {
-                                Image(systemName: "lock.fill")
-                                    .font(.system(size: 9, weight: .bold))
-                                Text("Can't be cancelled")
-                                    .font(.system(size: 12))
-                            }
-                            .foregroundStyle(Theme.textSecondary)
-                        }
-                        FlowLayout(spacing: 8, runSpacing: 8) {
-                            ForEach(config.sites, id: \.self) { site in
-                                DomainPill(domain: site, emphasized: true)
-                            }
-                        }
+                HStack(spacing: 12) {
+                    MetaLabel("lock", "Estricto")
+                    MetaLabel("clock", "Hasta \(viewModel.endTimeFormatted)")
+                    MetaLabel("globe", TimeFormatterBridge.sites(config.sites.count))
+                }
+                FlowLayout(spacing: 6, runSpacing: 6) {
+                    ForEach(config.sites, id: \.self) { site in
+                        DomainPill(domain: site, emphasized: true)
                     }
                 }
             }
-
-            Text(showMenuBarIcon
-                 ? "It lifts on its own at the end time, even if you quit the app or restart your Mac. The remaining time also shows in the menu bar, next to ∅."
-                 : "It lifts on its own at the end time, even if you quit the app or restart your Mac.")
-                .font(.system(size: 13))
-                .lineSpacing(3)
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .transition(.opacity.combined(with: .offset(y: 20)))
+        .transition(.opacity.combined(with: .offset(y: 12)))
+    }
+}
+
+/// "Hold" mark: a small ring inside a dashed ring (24-pt grid, like the design).
+struct HoldIcon: View {
+    var color: Color = Theme.mist
+    var size: CGFloat = 14
+
+    var body: some View {
+        let s = size / 24
+        ZStack {
+            Circle().stroke(color, lineWidth: 1.8 * s * 1.6)
+                .frame(width: 6 * s, height: 6 * s)
+            Circle().stroke(color, style: StrokeStyle(lineWidth: 1.8 * s * 1.6, dash: [3 * s, 3 * s]))
+                .frame(width: 16 * s, height: 16 * s)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

@@ -22,7 +22,7 @@ struct ContentView: View {
             }
         }
         .trackMetalLight(light)
-        .frame(minWidth: 960, minHeight: 640)
+        .frame(minWidth: 720, minHeight: 480)
         .preferredColorScheme(.dark)
     }
 }

@@ -19,7 +19,7 @@ struct NullModeApp: App {
                 .environmentObject(viewModel)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1120, height: 720)
+        .defaultSize(width: 820, height: 540)
         .windowResizability(.contentMinSize)
 
         MenuBarExtra(isInserted: $showMenuBarIcon) {

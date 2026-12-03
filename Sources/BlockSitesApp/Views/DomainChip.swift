@@ -7,7 +7,7 @@ struct DomainChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(domain)
-                .font(Theme.domain)
+                .font(Theme.mono(11, weight: .medium))
                 .foregroundColor(Theme.foreground)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -19,11 +19,12 @@ struct DomainChip: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Remove \(domain)")
+            .help("Quitar")
+            .accessibilityLabel(Text("Quitar \(domain)"))
         }
         .padding(.leading, 10)
         .padding(.trailing, 4)
-        .padding(.vertical, 4)
+        .frame(height: 24)
         .background(Capsule().fill(Theme.surface))
         .overlay(Capsule().stroke(Theme.borderStrong, lineWidth: 1))
     }

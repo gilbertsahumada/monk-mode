@@ -24,7 +24,7 @@ enum SessionDialState: Equatable {
 struct SessionDial: View {
     var state: SessionDialState
     var enabled: Bool = true
-    var size: CGFloat = 288
+    var size: CGFloat = 160
     var onHoldingChanged: (Bool) -> Void = { _ in }
     var onHoldComplete: () -> Void = {}
 
@@ -54,8 +54,8 @@ struct SessionDial: View {
                 .fill(RadialGradient(stops: [
                     .init(color: Theme.liveGreen.opacity(0.20), location: 0.78),
                     .init(color: Theme.liveGreen.opacity(0), location: 1),
-                ], center: .center, startRadius: 0, endRadius: (size + 36) / 2))
-                .frame(width: size + 36, height: size + 36)
+                ], center: .center, startRadius: 0, endRadius: (size + 24) / 2))
+                .frame(width: size + 24, height: size + 24)
                 .opacity(isActive ? 1 : 0)
 
             Circle()
@@ -106,11 +106,11 @@ struct SessionDial: View {
                 setHolding(pressing)
             }
         }
-        .frame(width: size + 36, height: size + 36)
+        .frame(width: size + 24, height: size + 24)
         .animation(.easeInOut(duration: 0.5), value: isActive)
         .accessibilityElement()
-        .accessibilityLabel(Text(isActive ? "Null Mode is on" : "Start lockdown"))
-        .accessibilityHint(Text(canHold ? "Press and hold to start" : ""))
+        .accessibilityLabel(Text(isActive ? "Null Mode activo" : "Empezar"))
+        .accessibilityHint(Text(canHold ? "Mantén pulsado para empezar" : ""))
         .accessibilityAddTraits(canHold ? .isButton : [])
         .accessibilityAction { if canHold { onHoldComplete() } }
     }

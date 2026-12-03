@@ -1,39 +1,41 @@
 import SwiftUI
 
-/// "Progress" pane.
+/// "Progreso" pane.
 ///
-/// The Mac app does not keep a history of past lockdowns (the only record
-/// is the active config, which is deleted when a lockdown ends), so there
-/// is nothing honest to chart yet. This pane shows the lockdown that is
+/// The Mac app does not keep a history of past sessions (the only record
+/// is the active config, which is deleted when a session ends), so there
+/// is nothing honest to chart yet. This pane shows the session that is
 /// running, if any, and an explicit empty state otherwise. No sample data.
 struct ProgressPane: View {
     @EnvironmentObject var viewModel: BlockViewModel
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                PaneTitle("Progress")
+            VStack(alignment: .leading, spacing: 16) {
+                PaneTitle("Progreso")
 
                 if viewModel.isBlocking, let config = viewModel.config {
                     current(start: config.startTime, end: config.endTime)
                 }
 
-                Panel(padding: 22) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        NullGlyph()
-                            .stroke(Theme.textTertiary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-                            .frame(width: 34, height: 34)
-                        Text("No history yet")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.foreground)
-                        Text("Null Mode for Mac doesn't keep a record of past lockdowns, so there's nothing to chart here yet. When history is added, your time in Null Mode will show up on this page.")
-                            .font(.system(size: 13))
-                            .lineSpacing(3)
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                Panel(padding: 12) {
+                    HStack(spacing: 10) {
+                        IconSlot {
+                            NullGlyph()
+                                .stroke(Theme.mist, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                                .frame(width: 15, height: 15)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Sin historial")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.foreground)
+                            Text("Aquí verás tus sesiones.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
                 }
-                .frame(maxWidth: 620)
+                .frame(maxWidth: 460)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -42,26 +44,32 @@ struct ProgressPane: View {
     private func current(start: Date, end: Date) -> some View {
         let total = max(1, end.timeIntervalSince(start))
         let elapsed = min(total, max(0, total - viewModel.remainingSeconds))
-        return Panel(padding: 22) {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionLabel(text: "Current lockdown")
-                Text(TimeFormatterBridge.short(Int(elapsed / 60)))
-                    .font(Theme.display(44, .heavy))
-                    .chrome()
-                Text("of \(TimeFormatterBridge.short(Int((total / 60).rounded()))) · started \(TimeFormatterBridge.clock(start)), lifts \(TimeFormatterBridge.clock(end))")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
+        return Panel(padding: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionLabel(text: "Sesión en curso")
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(TimeFormatterBridge.short(Int(elapsed / 60)))
+                        .font(Theme.display(28, .heavy))
+                        .chrome()
+                    Text("de \(TimeFormatterBridge.short(Int((total / 60).rounded())))")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                HStack(spacing: 12) {
+                    MetaLabel("play", "Desde \(TimeFormatterBridge.clock(start))")
+                    MetaLabel("clock", "Hasta \(TimeFormatterBridge.clock(end))")
+                }
                 MetalProgressBar(fraction: viewModel.progress)
             }
         }
-        .frame(maxWidth: 620)
+        .frame(maxWidth: 460)
     }
 }
 
 /// Thin chrome progress bar (capsule).
 struct MetalProgressBar: View {
     var fraction: Double
-    var height: CGFloat = 6
+    var height: CGFloat = 4
     var fill: LinearGradient = LinearGradient(colors: [Color(hex: 0xAEB7C6), Color(hex: 0xF8FAFC)],
                                               startPoint: .leading, endPoint: .trailing)
 
@@ -77,6 +85,6 @@ struct MetalProgressBar: View {
         }
         .frame(height: height)
         .accessibilityElement()
-        .accessibilityValue(Text("\(Int((fraction * 100).rounded())) percent"))
+        .accessibilityValue(Text("\(Int((fraction * 100).rounded())) %"))
     }
 }

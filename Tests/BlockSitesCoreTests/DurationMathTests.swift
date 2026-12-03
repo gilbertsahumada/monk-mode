@@ -38,4 +38,24 @@ final class DurationMathTests: XCTestCase {
         XCTAssertTrue(DurationMath.step(hours: 23, minutes: 59, by: 60) == (23, 59))
         XCTAssertTrue(DurationMath.step(hours: 23, minutes: 30, by: 60) == (23, 59))
     }
+
+    func testRulerStopsSnapRules() {
+        let stops = DurationMath.rulerStops
+        XCTAssertEqual(stops.first, 1)
+        XCTAssertEqual(stops.last, 240)
+        XCTAssertEqual(Array(stops.prefix(5)), [1, 2, 3, 4, 5])
+        XCTAssertTrue(stops.contains(55) && stops.contains(60) && stops.contains(75))
+        XCTAssertFalse(stops.contains(70))
+        XCTAssertEqual(stops, stops.sorted())
+    }
+
+    func testNearestRulerIndex() {
+        let stops = DurationMath.rulerStops
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 60)], 60)
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 0)], 1)
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 999)], 240)
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 65)], 60)
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 70)], 75)
+        XCTAssertEqual(stops[DurationMath.nearestRulerIndex(to: 7)], 5)
+    }
 }
