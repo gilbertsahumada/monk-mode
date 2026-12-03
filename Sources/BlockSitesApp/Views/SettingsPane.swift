@@ -4,6 +4,7 @@ import ServiceManagement
 /// Keys for user preferences stored in UserDefaults.
 enum AppSettings {
     static let showMenuBarIconKey = "showMenuBarIcon"
+    static let showFloatingWidgetKey = "showFloatingWidget"
 }
 
 /// "Settings" pane. Only settings the app actually supports:
@@ -15,6 +16,7 @@ enum AppSettings {
 struct SettingsPane: View {
     @EnvironmentObject var viewModel: BlockViewModel
     @AppStorage(AppSettings.showMenuBarIconKey) private var showMenuBarIcon = true
+    @AppStorage(AppSettings.showFloatingWidgetKey) private var showFloatingWidget = true
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var showUninstallConfirm = false
@@ -31,6 +33,16 @@ struct SettingsPane: View {
                         }
                         .toggleStyle(MetalToggleStyle())
                         .help("Muestra el tiempo restante junto a ∅ durante una sesión.")
+                    }
+                    divider
+                    row {
+                        Toggle(isOn: $showFloatingWidget) {
+                            label(FloatingWidgetIcon().stroke(Theme.mist, style: StrokeStyle(lineWidth: 1.05, lineCap: .round, lineJoin: .round))
+                                    .frame(width: 16, height: 16),
+                                  "Widget flotante")
+                        }
+                        .toggleStyle(MetalToggleStyle())
+                        .help("Muestra el tiempo restante en el borde de la pantalla durante una sesión.")
                     }
                     divider
                     row {
@@ -94,12 +106,15 @@ struct SettingsPane: View {
     }
 
     private func label(_ symbol: String, _ title: String) -> some View {
+        label(Image(systemName: symbol)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.mist),
+              title)
+    }
+
+    private func label<Icon: View>(_ icon: Icon, _ title: String) -> some View {
         HStack(spacing: 10) {
-            IconSlot {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(Theme.mist)
-            }
+            IconSlot { icon }
             Text(title)
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.foreground)
@@ -127,5 +142,19 @@ struct SettingsPane: View {
         } message: {
             Text("Quita el servicio, las entradas de hosts, el ancla de pf y /Library/Application Support/NullMode. Después arrastra la app a la Papelera.")
         }
+    }
+}
+
+/// "Widget flotante" icon: a window with a small pill on its right side (24-pt grid).
+struct FloatingWidgetIcon: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 24
+        func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+            CGRect(x: rect.minX + x * s, y: rect.minY + y * s, width: w * s, height: h * s)
+        }
+        var p = Path()
+        p.addRoundedRect(in: r(3, 5, 18, 14), cornerSize: CGSize(width: 2.5 * s, height: 2.5 * s))
+        p.addRoundedRect(in: r(13, 9, 5, 3), cornerSize: CGSize(width: 1.5 * s, height: 1.5 * s))
+        return p
     }
 }

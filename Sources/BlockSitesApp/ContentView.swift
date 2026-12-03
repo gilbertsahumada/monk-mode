@@ -4,6 +4,7 @@ struct ContentView: View {
     @EnvironmentObject var viewModel: BlockViewModel
     @State private var launched = false
     @StateObject private var light = MetalLight()
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ZStack {
@@ -24,5 +25,11 @@ struct ContentView: View {
         .trackMetalLight(light)
         .frame(minWidth: 720, minHeight: 480)
         .preferredColorScheme(.dark)
+        .onAppear {
+            FloatingWidgetController.shared.attach(viewModel) {
+                openWindow(id: NullModeApp.mainWindowID)
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
     }
 }
