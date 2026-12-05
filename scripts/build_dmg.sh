@@ -3,6 +3,23 @@ set -e
 
 APP_VERSION="${VERSION:-1.0.0}"
 
+# Firma para distribuir fuera de la App Store (Developer ID + notarización).
+#   SIGN_IDENTITY   certificado "Developer ID Application: …". Si no se da, se busca en el llavero.
+#                   SIGN_IDENTITY=- fuerza la firma ad hoc (solo para pruebas locales).
+#   NOTARY_PROFILE  perfil guardado con `xcrun notarytool store-credentials` (por defecto "notary").
+#   SKIP_NOTARIZE=1 firma con Developer ID pero no envía a Apple.
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+  SIGN_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null \
+    | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)
+  SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+fi
+NOTARY_PROFILE="${NOTARY_PROFILE:-notary}"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  echo "Firma: ad hoc (no hay certificado Developer ID Application en el llavero)"
+else
+  echo "Firma: $SIGN_IDENTITY"
+fi
+
 echo "Building Null Mode v${APP_VERSION}..."
 
 # Build release
@@ -79,14 +96,20 @@ cat > "$CONTENTS_PATH/Info.plist" << EOF
 </plist>
 EOF
 
-# Ad-hoc code sign the executables and app bundle
-echo "Code signing (ad-hoc)..."
-codesign --force --sign - "$MACOS_PATH/NullModeEnforcer"
-codesign --force --sign - "$MACOS_PATH/NullMode"
-codesign --force --sign - "dist/$APP_NAME"
+# Firma: primero el ayudante, después el ejecutable principal y al final el paquete.
+# Con Developer ID se activa el hardened runtime y el sello de tiempo, que exige la notarización.
+echo "Code signing..."
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  SIGN_FLAGS=(--force --sign -)
+else
+  SIGN_FLAGS=(--force --options runtime --timestamp --sign "$SIGN_IDENTITY")
+fi
+codesign "${SIGN_FLAGS[@]}" "$MACOS_PATH/NullModeEnforcer"
+codesign "${SIGN_FLAGS[@]}" "$MACOS_PATH/NullMode"
+codesign "${SIGN_FLAGS[@]}" "dist/$APP_NAME"
 
 echo "Verifying code signature..."
-codesign --verify --verbose "dist/$APP_NAME"
+codesign --verify --strict --verbose=2 "dist/$APP_NAME"
 
 echo "App bundle created at dist/$APP_NAME"
 
@@ -100,6 +123,21 @@ hdiutil create -volname "Null Mode" -srcfolder "$STAGING_DIR" -ov -format UDZO "
 rm -rf "$STAGING_DIR"
 
 echo "DMG created at dist/NullMode-${APP_VERSION}.dmg"
+
+DMG="dist/NullMode-${APP_VERSION}.dmg"
+NOTARIZED=0
+if [ "$SIGN_IDENTITY" != "-" ]; then
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+  if [ "${SKIP_NOTARIZE:-0}" != "1" ]; then
+    echo "Notarizing (perfil $NOTARY_PROFILE; suele tardar unos minutos)..."
+    xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG"
+    xcrun stapler validate "$DMG"
+    NOTARIZED=1
+  fi
+  echo "Checking Gatekeeper..."
+  spctl --assess --type open --context context:primary-signature -vv "$DMG" || [ "$NOTARIZED" = "0" ]
+fi
 
 # Emit SHA256SUMS so users can verify download integrity. The file lists
 # every artifact uploaded to a GitHub release; a single mismatched line
@@ -121,6 +159,10 @@ echo "   - dist/NullMode.app"
 echo "   - dist/NullMode-${APP_VERSION}.dmg"
 echo "   - dist/SHA256SUMS"
 echo ""
-echo "NOTE: This app is ad-hoc signed. Users downloading from the internet"
-echo "will need to remove the quarantine attribute before opening:"
-echo "   xattr -cr /path/to/NullMode.app"
+if [ "$NOTARIZED" = "1" ]; then
+  echo "Signed with Developer ID and notarized: opens without warnings."
+else
+  echo "NOTE: not notarized. Users downloading from the internet will see a"
+  echo "Gatekeeper warning; for local testing remove the quarantine attribute:"
+  echo "   xattr -cr /path/to/NullMode.app"
+fi
